@@ -57,8 +57,8 @@ def num(v):
 
 def populacao_total():
     pops = {}  # (mun6, ano) -> pop
-    consultas = [
-        ("estimativas", "t/6579/n6/all/v/9324/p/all"),
+    # a API SIDRA recusa consultas com mais de ~100 mil valores: estimativas vão estado por estado
+    consultas = [(f"estimativas UF {uf}", f"t/6579/n6/in%20n3%20{uf}/v/9324/p/all") for uf in UFS] + [
         ("censo 2022", "t/4709/n6/all/v/93/p/all"),
         ("censo 2010", "t/1378/n6/all/v/93/p/all/c1/0/c2/0/c287/0/c455/0"),
         ("censo 2000/2010", "t/200/n6/all/v/93/p/all/c2/0/c1/0/c58/0"),
@@ -119,8 +119,14 @@ def populacao_idade_2022():
             idades[cat["id"]] = int(m.group(1))
         elif nome == "menos de 1 ano":
             idades[cat["id"]] = 0
-    sexos = {c["id"]: ("M" if c["nome"].lower().startswith("homem") else "F")
-             for c in classif[id_sexo]["categorias"] if c["nome"].lower().startswith(("homem", "mulher"))}
+    print("  categorias de sexo:", [c["nome"] for c in classif[id_sexo]["categorias"]], flush=True)
+    sexos = {}
+    for c in classif[id_sexo]["categorias"]:
+        n = c["nome"].lower().strip()
+        if n.startswith(("homen", "homem", "masc")):
+            sexos[c["id"]] = "M"
+        elif n.startswith(("mulher", "fem")):
+            sexos[c["id"]] = "F"
     print(f"  {len(idades)} idades simples, sexos {sexos}", flush=True)
     outras = [k for k in classif if k not in (id_idade, id_sexo)]
     total_outras = "".join(f"/c{k}/" + str(next((c["id"] for c in classif[k]["categorias"]

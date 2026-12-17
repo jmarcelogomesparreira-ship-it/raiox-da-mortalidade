@@ -49,6 +49,13 @@ def main():
     print(f"Óbitos: {ob.obitos.sum():,} de {ob.ano.min()} a {ob.ano.max()}")
 
     situacao = ob.groupby("ano")["situacao"].agg(lambda s: "prelim" if (s == "prelim").any() else "final")
+    # ano preliminar ainda muito incompleto (ex.: ano corrente pela metade) distorce as séries: fica de fora
+    tot_ano = ob.groupby("ano")["obitos"].sum()
+    for a in sorted(tot_ano.index):
+        if situacao[a] == "prelim" and (a - 1) in tot_ano.index and tot_ano[a] < 0.9 * tot_ano[a - 1]:
+            print(f"Ano {a} preliminar incompleto ({tot_ano[a]:,} óbitos) — removido")
+            ob = ob[ob.ano != a]
+    situacao = situacao[situacao.index.isin(ob.ano.unique())]
     anos = sorted(int(a) for a in situacao.index)
     finais = [a for a in anos if situacao[a] == "final"]
     jan = finais[-JANELA:]

@@ -32,36 +32,48 @@ ANO_MIN = 1996
 
 
 def conectar():
-    for tentativa in range(5):
+    for tentativa in range(8):
         try:
-            ftp = ftplib.FTP(HOST, timeout=120)
+            ftp = ftplib.FTP(HOST, timeout=180)
             ftp.login()
             return ftp
         except Exception as e:  # noqa: BLE001
             print(f"  conexão falhou ({e}); tentando de novo…", flush=True)
-            time.sleep(10 * (tentativa + 1))
+            time.sleep(15 * (tentativa + 1))
     raise SystemExit("Não consegui conectar ao FTP do DATASUS")
 
 
+def nlst(ftp, pasta):
+    """Lista a pasta do FTP, reconectando se o DATASUS demorar."""
+    for tentativa in range(6):
+        try:
+            return ftp, ftp.nlst(pasta)
+        except ftplib.all_errors as e:
+            print(f"  listagem de {pasta} falhou ({e}); tentando de novo…", flush=True)
+            time.sleep(15 * (tentativa + 1))
+            try:
+                ftp.close()
+            except Exception:  # noqa: BLE001
+                pass
+            ftp = conectar()
+    raise SystemExit(f"Não consegui listar {pasta}")
+
+
 def listar(ftp, uf):
-    """Devolve {ano: (situacao, caminho)} — dado final tem prioridade."""
+    """Devolve ftp, {ano: (situacao, caminho)} — dado final tem prioridade."""
     achados = {}
     for situacao in ("prelim", "final"):  # final sobrescreve prelim
-        try:
-            nomes = ftp.nlst(PASTAS[situacao])
-        except ftplib.all_errors as e:
-            print(f"  não listei {situacao}: {e}")
-            continue
+        ftp, nomes = nlst(ftp, PASTAS[situacao])
         for caminho in nomes:
             nome = caminho.rsplit("/", 1)[-1].upper()
             m = re.fullmatch(rf"DO{uf}(\d{{4}})\.DBC", nome)
             if m and int(m.group(1)) >= ANO_MIN:
                 achados[int(m.group(1))] = (situacao, f"{PASTAS[situacao]}/{caminho.rsplit('/', 1)[-1]}")
-    return achados
+    return ftp, achados
 
 
 def baixar(ftp, caminho, destino):
-    for tentativa in range(4):
+    for tentativa in range(6):
         try:
             with open(destino, "wb") as f:
                 ftp.retrbinary(f"RETR {caminho}", f.write)
@@ -124,7 +136,7 @@ def main(uf):
     uf = uf.upper()
     os.makedirs("brutos", exist_ok=True)
     ftp = conectar()
-    anos = listar(ftp, uf)
+    ftp, anos = listar(ftp, uf)
     if not anos:
         raise SystemExit(f"Nenhum arquivo encontrado para {uf}")
     print(f"{uf}: {len(anos)} anos — {min(anos)} a {max(anos)}", flush=True)
