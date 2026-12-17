@@ -63,7 +63,7 @@ def main():
     anos = sorted(int(a) for a in situacao.index)
     finais = [a for a in anos if situacao[a] == "final"]
     jan = [a for a in finais if a not in PANDEMIA][-JANELA:]
-    print(f"Janela do ranking: {jan[0]}–{jan[-1]}")
+    print(f"Janela do ranking: {', '.join(map(str, jan))}")
 
     # ---------- municípios ----------
     mun = pd.read_csv("dados_fixos/municipios.csv", dtype={"codigo_ibge": str})
@@ -81,7 +81,9 @@ def main():
     pv = pop.pivot(index="mun", columns="ano", values="pop")
     if 2010 in pv and 2022 in pv:
         for a in range(2011, 2022):
-            pv[a] = pv[2010] + (pv[2022] - pv[2010]) * (a - 2010) / 12
+            interp = pv[2010] + (pv[2022] - pv[2010]) * (a - 2010) / 12
+            # cidades criadas depois de 2010 não têm Censo 2010: ficam com a estimativa original
+            pv[a] = interp.fillna(pv[a]) if a in pv else interp
         pop = pv.reset_index().melt(id_vars="mun", var_name="ano", value_name="pop").dropna()
         pop["ano"] = pop["ano"].astype(int)
     pop = pop[pop.mun.isin(mun.mun)]

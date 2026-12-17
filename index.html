@@ -32,9 +32,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font-size:15px;line-height:1
 a{color:var(--brand2)}
 button,select,input{font:inherit}
 /* ---------- topo ---------- */
-.topo{background:linear-gradient(120deg,var(--brand1) 0%,var(--brand2) 55%,var(--brand3) 110%);color:#fff;padding:22px 20px 70px;position:relative;overflow:hidden}
-.topo::after{content:"";position:absolute;right:-120px;top:-120px;width:380px;height:380px;border-radius:50%;background:rgba(255,255,255,.06)}
-.topo-in{max-width:1180px;margin:0 auto;position:relative;z-index:1}
+.topo{background:radial-gradient(circle at 100% 0,rgba(255,255,255,.06) 0 260px,transparent 261px),linear-gradient(120deg,var(--brand1) 0%,var(--brand2) 55%,var(--brand3) 110%);color:#fff;padding:22px 20px 70px;position:relative}
+/* o topo fica acima das abas para a lista de cidades da busca abrir por cima delas */
+.topo-in{max-width:1180px;margin:0 auto;position:relative;z-index:45}
 .marca{display:flex;align-items:center;gap:12px}
 .logo{width:42px;height:42px;border-radius:12px;background:rgba(255,255,255,.15);display:grid;place-items:center}
 .marca h1{font-size:22px;margin:0;letter-spacing:-.2px}
@@ -86,6 +86,7 @@ main{max-width:1180px;margin:0 auto;padding:18px 16px 40px}
 .mt{margin-top:16px}
 .kpi .rot{color:var(--ink2);font-size:13px;display:flex;align-items:center;gap:6px}
 .kpi .val{font-size:28px;font-weight:700;letter-spacing:-.5px;margin-top:2px}
+.kpi .val.txt{font-size:20px;line-height:1.25;margin:4px 0 2px}
 .kpi .det{font-size:12.5px;color:var(--ink3)}
 .kpi .spark{height:36px;margin-top:6px}
 .ajuda{width:22px;height:22px;border-radius:50%;border:1px solid var(--line);background:#f6f8fb;color:var(--ink2);font-size:12px;font-weight:700;cursor:pointer;flex:0 0 auto;display:inline-grid;place-items:center;padding:0}
@@ -548,6 +549,8 @@ async function dadosUF(uf){
 /* ====================== cidade ====================== */
 async function escolherCidade(cod, irPara=true){
   const c = S.porCod[cod]; if(!c) return;
+  // a aba Comparar começa de novo com a cidade nova, se ainda estava com a anterior na frente
+  if(S.cp && S.cp.length && S.cidade && S.cp[0].cod===S.cidade.cod) S.cp = [];
   S.cidade = c;
   try{ localStorage.setItem("rxm-cidade", cod); }catch(e){}
   $("#cidadeAtual").textContent = `📍 ${c.nome} – ${c.uf}`;
@@ -597,7 +600,7 @@ const valPil = id => $(id+" button.on").dataset.v;
 
 /* ====================== BRASIL ====================== */
 function kpi(rot, val, det, ajuda, spark){
-  return `<div class="card kpi"><div class="rot">${rot}${ajuda?` <button class="ajuda" data-ajuda="${ajuda}">?</button>`:""}</div><div class="val">${val}</div><div class="det">${det}</div>${spark?`<div class="spark" id="${spark}"></div>`:""}</div>`;
+  return `<div class="card kpi"><div class="rot">${rot}${ajuda?` <button class="ajuda" data-ajuda="${ajuda}">?</button>`:""}</div><div class="val${/\d/.test(String(val))?"":" txt"}">${val}</div><div class="det">${det}</div>${spark?`<div class="spark" id="${spark}"></div>`:""}</div>`;
 }
 function sparkline(id, xs, ys){
   Plotly.react(id, [{x:xs, y:ys, type:"scatter", mode:"lines", line:{color:"#257de0",width:2,shape:"spline"}, fill:"tozeroy", fillcolor:"rgba(37,125,224,.08)",
@@ -743,6 +746,7 @@ function telaCidade(){
   if(top[2]) txt += `, <b>${S.G[top[1].i].nome.toLowerCase()}</b> e <b>${S.G[top[2].i].nome.toLowerCase()}</b>. `;
   if(acima[0] && acima[0].razao>1.3) txt += `Comparando com o Brasil${ajustada?" (já descontando a diferença de idade da população)":""}, o que mais chama atenção é <b>${S.G[acima[0].i].nome.toLowerCase()}</b>: ${fmt(acima[0].razao,1).replace(",0","")} vezes a taxa nacional.`;
   if(mal>10) txt += ` <br><span style="color:#a46a00">Atenção: ${fmt(mal,0)}% das mortes daqui estão com causa mal definida, o que pode esconder parte das outras causas.</span>`;
+  if(tot===0) txt = `Não há mortes registradas com ${c.nome} como cidade de residência em ${janelaTxt()}. Normalmente isso acontece com municípios criados há pouco tempo: os registros ainda saem no nome da cidade de onde ele se separou.`;
   $("#cdResumo").innerHTML = txt;
   // KPIs
   const anos = S.anos, serieTot = anos.map(a=>d.s[a]?soma(d.s[a]):0);
@@ -896,7 +900,7 @@ criarBusca($("#cpBusca"), $("#cpSugestoes"), addComparar);
 function fonteNivel(){
   const n = valPil("#isNivel"), c = S.cidade;
   if(n==="cid") return {is:S.cdDet.i, pi:S.cdDet.pi, nome:c.nome};
-  if(n==="uf") return {is:S.br.uf[c.uf].idade_sexo, pi:null, nome:SIGLAS[c.uf]};
+  if(n==="uf") return {is:S.br.uf[c.uf].idade_sexo, pi:S.br.uf[c.uf].pop_idade, nome:SIGLAS[c.uf]};
   return {is:S.br.idade_sexo, pi:S.br.pop_idade, nome:"Brasil"};
 }
 function telaIdade(){

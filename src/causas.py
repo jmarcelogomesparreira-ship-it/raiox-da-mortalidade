@@ -17,7 +17,7 @@ GRUPOS = [
     ("prostata",     "Câncer de próstata",             "cancer", [("C", 61, 61)]),
     ("intestino",    "Câncer de intestino",            "cancer", [("C", 18, 21)]),
     ("estomago",     "Câncer de estômago",             "cancer", [("C", 16, 16)]),
-    ("cancer_outros", "Outros cânceres",               "cancer", [("C", 0, 99), ("D", 0, 48)]),
+    ("cancer_outros", "Outros cânceres",               "cancer", [("C", 0, 99), ("D", 0, 9), ("D", 37, 48)]),  # D10–D36 são tumores benignos: não entram
     ("pneumonia",    "Pneumonia e gripe",              "resp",  [("J", 9, 18)]),
     ("resp_outras",  "Enfisema, bronquite e outras respiratórias", "resp", [("J", 0, 99)]),
     ("covid",        "Covid-19",                       "infec", [("U", 7, 7), ("U", 9, 10)]),
