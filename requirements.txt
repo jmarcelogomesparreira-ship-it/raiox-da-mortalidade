@@ -1,0 +1,3 @@
+pandas>=2.2
+dbfread==2.0.7
+pyreaddbc>=1.1

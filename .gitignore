@@ -1,0 +1,4 @@
+brutos/
+__pycache__/
+*.dbc
+*.dbf

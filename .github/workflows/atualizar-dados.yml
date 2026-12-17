@@ -1,0 +1,74 @@
+name: Atualizar dados (SIM + IBGE)
+
+# Roda sozinho todo dia 5 (o DATASUS atualiza os preliminares ao longo do ano)
+# e também pelo botão "Run workflow" na aba Actions.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 9 5 * *"
+
+permissions:
+  contents: write
+
+jobs:
+  sim:
+    name: Óbitos ${{ matrix.uf }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 9
+      matrix:
+        uf: [AC, AL, AM, AP, BA, CE, DF, ES, GO, MA, MG, MS, MT, PA, PB, PE, PI, PR, RJ, RN, RO, RR, RS, SC, SE, SP, TO]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python src/etapa1_baixar_sim.py ${{ matrix.uf }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sim-${{ matrix.uf }}
+          path: brutos/sim_${{ matrix.uf }}.csv.gz
+          retention-days: 7
+
+  populacao:
+    name: População (IBGE)
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python src/etapa2_populacao.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: populacao
+          path: brutos/*.csv
+          retention-days: 7
+
+  montar:
+    name: Montar JSON e publicar
+    needs: [sim, populacao]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          path: brutos
+          merge-multiple: true
+      - run: ls -la brutos
+      - run: python src/etapa3_montar.py
+      - name: Salvar no repositório
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dados
+          git diff --cached --quiet && echo "Nada mudou" || (git commit -m "Dados atualizados ($(date -u +%Y-%m-%d))" && git push)

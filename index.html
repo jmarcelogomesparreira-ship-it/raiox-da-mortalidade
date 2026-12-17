@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Raio-X da Mortalidade — do que se morre em cada cidade do Brasil</title>
+<meta name="description" content="Ranking das causas de morte em todas as 5.570 cidades do Brasil, de 1996 até hoje, com dados oficiais do SUS (SIM/DATASUS) e do IBGE.">
+<meta property="og:title" content="Raio-X da Mortalidade">
+<meta property="og:description" content="Do que se morre em cada cidade do Brasil — dados oficiais do SUS, 1996 até hoje.">
+<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
+<style>
+:root{
+  --bg:#f2f4f8; --card:#fff; --ink:#191919; --ink2:#5f6470; --ink3:#8a8f9a; --line:#e7e9ee; --axis:#c2c2c2;
+  --brand1:#1c2a5e; --brand2:#2b5fb4; --brand3:#21a3a3; --accent:#257de0;
+  --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600; --s5:#ee7fac; --s6:#008a17; --s7:#6a4ce2;
+  --gray:#9a9a9a; --radius:20px; --shadow:0 1px 2px rgba(20,30,60,.06),0 8px 24px rgba(20,30,60,.06);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.5}
+a{color:var(--brand2)}
+button,select,input{font:inherit}
+/* ---------- topo ---------- */
+.topo{background:linear-gradient(120deg,var(--brand1) 0%,var(--brand2) 55%,var(--brand3) 110%);color:#fff;padding:22px 20px 70px;position:relative;overflow:hidden}
+.topo::after{content:"";position:absolute;right:-120px;top:-120px;width:380px;height:380px;border-radius:50%;background:rgba(255,255,255,.06)}
+.topo-in{max-width:1180px;margin:0 auto;position:relative;z-index:1}
+.marca{display:flex;align-items:center;gap:12px}
+.logo{width:42px;height:42px;border-radius:12px;background:rgba(255,255,255,.15);display:grid;place-items:center}
+.marca h1{font-size:22px;margin:0;letter-spacing:-.2px}
+.marca small{display:block;opacity:.8;font-size:13px;font-weight:400}
+.topo-acoes{margin-left:auto;display:flex;gap:8px}
+.btn-vidro{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);color:#fff;padding:8px 14px;border-radius:999px;cursor:pointer}
+.btn-vidro:hover{background:rgba(255,255,255,.24)}
+.busca-box{margin-top:22px;display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.busca-box label{font-size:14px;opacity:.9}
+.busca{position:relative;flex:1;min-width:260px;max-width:460px}
+.busca input{width:100%;border:0;border-radius:14px;padding:13px 16px 13px 42px;font-size:16px;box-shadow:0 6px 20px rgba(0,0,0,.15)}
+.busca svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#8a8f9a}
+.sugestoes{position:absolute;left:0;right:0;top:calc(100% + 6px);background:#fff;color:var(--ink);border-radius:14px;box-shadow:var(--shadow);max-height:320px;overflow:auto;z-index:50;display:none}
+.sugestoes div{padding:10px 14px;cursor:pointer;display:flex;justify-content:space-between;gap:10px}
+.sugestoes div:hover,.sugestoes div.ativo{background:#eef3fb}
+.sugestoes span{color:var(--ink3);font-size:13px}
+.cidade-atual{font-size:14px;background:rgba(255,255,255,.14);padding:8px 14px;border-radius:999px}
+/* ---------- abas ---------- */
+.abas-wrap{max-width:1180px;margin:-46px auto 0;padding:0 16px;position:sticky;top:0;z-index:40}
+.abas{display:flex;gap:4px;background:#fff;padding:6px;border-radius:18px;box-shadow:var(--shadow);overflow-x:auto;scrollbar-width:none}
+.abas::-webkit-scrollbar{display:none}
+.aba{flex:0 0 auto;border:0;background:none;padding:10px 16px;border-radius:13px;cursor:pointer;color:var(--ink2);font-weight:600;font-size:14px;white-space:nowrap}
+.aba:hover{background:#f1f4f9}
+.aba.ativa{background:linear-gradient(120deg,var(--brand1),var(--brand2));color:#fff}
+main{max-width:1180px;margin:0 auto;padding:18px 16px 40px}
+.tela{display:none;animation:surge .35s ease}
+.tela.ativa{display:block}
+@keyframes surge{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+/* ---------- cartões ---------- */
+.grade{display:grid;gap:16px}
+.g4{grid-template-columns:repeat(4,1fr)}
+.g2{grid-template-columns:1fr 1fr}
+.g3{grid-template-columns:repeat(3,1fr)}
+@media(max-width:900px){.g4{grid-template-columns:1fr 1fr}.g2,.g3{grid-template-columns:1fr}}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 20px;min-width:0}
+.card h2{font-size:17px;margin:0 0 2px;display:flex;align-items:center;gap:8px}
+.card .sub{color:var(--ink2);font-size:13.5px;margin:0 0 10px}
+.mt{margin-top:16px}
+.kpi .rot{color:var(--ink2);font-size:13px;display:flex;align-items:center;gap:6px}
+.kpi .val{font-size:28px;font-weight:700;letter-spacing:-.5px;margin-top:2px}
+.kpi .det{font-size:12.5px;color:var(--ink3)}
+.kpi .spark{height:36px;margin-top:6px}
+.ajuda{width:22px;height:22px;border-radius:50%;border:1px solid var(--line);background:#f6f8fb;color:var(--ink2);font-size:12px;font-weight:700;cursor:pointer;flex:0 0 auto;display:inline-grid;place-items:center;padding:0}
+.ajuda:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+.controles{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:12px}
+.controle{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--ink2)}
+.controle select,.controle input{border:1px solid var(--line);background:#f8f9fc;border-radius:12px;padding:8px 10px;color:var(--ink);min-width:150px}
+.pilulas{display:inline-flex;background:#f1f3f8;border-radius:12px;padding:3px;gap:2px}
+.pilulas button{border:0;background:none;padding:6px 11px;border-radius:9px;cursor:pointer;color:var(--ink2);font-size:13px}
+.pilulas button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1);font-weight:600}
+.graf{width:100%;min-height:320px}
+.nota{font-size:12.5px;color:var(--ink3);margin-top:8px}
+.aviso{background:#fff7e6;border:1px solid #fde3a7;color:#6b4e00;border-radius:14px;padding:10px 14px;font-size:13.5px}
+.legenda{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--ink2);margin:4px 0 6px}
+.legenda i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+/* ---------- tabela ranking ---------- */
+.tabela{width:100%;border-collapse:collapse;font-size:14px}
+.tabela th{text-align:left;font-size:12px;color:var(--ink3);font-weight:600;padding:8px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff}
+.tabela td{padding:8px;border-bottom:1px solid #f1f2f5;font-variant-numeric:tabular-nums}
+.tabela tr{cursor:pointer}
+.tabela tbody tr:hover{background:#f6f9ff}
+.tabela tr.minha{background:#eaf2ff}
+.tabela .pos{color:var(--ink3);width:42px}
+.tabela .num{text-align:right;white-space:nowrap}
+.barra{height:8px;border-radius:4px;background:var(--accent);min-width:2px}
+.pequena{font-size:11px;color:#a46a00;background:#fff3d6;border-radius:6px;padding:1px 6px;margin-left:6px}
+.rolagem{max-height:620px;overflow:auto}
+.minha-pos{display:flex;align-items:center;gap:12px;background:#eef4ff;border-radius:14px;padding:10px 14px;margin-bottom:10px;font-size:14px}
+.minha-pos b{font-size:20px}
+/* ---------- cidade ---------- */
+.cidade-topo{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.cidade-topo h2{font-size:26px;margin:0}
+.selo{background:#eef3fb;border-radius:999px;padding:4px 12px;font-size:13px;color:var(--ink2)}
+.resumo{font-size:15.5px;line-height:1.6;margin:10px 0 0}
+.resumo b{color:var(--brand1)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;cursor:pointer;font-size:13px}
+.chip.on{background:var(--brand1);color:#fff;border-color:var(--brand1)}
+/* ---------- saúde mental ---------- */
+.cvv{background:linear-gradient(120deg,#e9f7f3,#eef4ff);border-radius:var(--radius);padding:16px 20px;display:flex;gap:14px;align-items:center}
+.cvv b{font-size:18px}
+/* ---------- rodapé / sobre ---------- */
+.sobre h3{font-size:15px;margin:18px 0 4px}
+.sobre p,.sobre li{color:#33363d;font-size:14.5px}
+footer{max-width:1180px;margin:0 auto;padding:10px 16px 40px;color:var(--ink3);font-size:13px;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}
+/* ---------- ajuda / tour ---------- */
+.balao{position:fixed;z-index:100;max-width:320px;background:#1c2233;color:#fff;border-radius:14px;padding:14px 16px;font-size:13.5px;box-shadow:0 12px 30px rgba(0,0,0,.25);display:none}
+.balao b{display:block;margin-bottom:4px}
+.balao .rodape{display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:8px}
+.balao button{border:0;border-radius:10px;padding:6px 12px;cursor:pointer}
+.balao .prox{background:#fff;color:#1c2233;font-weight:600}
+.balao .fechar{background:transparent;color:#cfd3dd}
+.foco{position:relative;z-index:99;box-shadow:0 0 0 4px #ffd166,0 0 0 9999px rgba(10,15,30,.45)!important;border-radius:16px}
+.carregando{color:var(--ink3);padding:30px;text-align:center}
+.oculto{display:none!important}
+</style>
+</head>
+<body>
+
+<header class="topo">
+  <div class="topo-in">
+    <div class="marca">
+      <div class="logo" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l2-5 4 10 2-5h8"/></svg>
+      </div>
+      <div><h1>Raio-X da Mortalidade</h1><small>Do que se morre em cada cidade do Brasil — dados oficiais do SUS</small></div>
+      <div class="topo-acoes">
+        <button class="btn-vidro" id="btnTour" title="Mostra como usar o painel">▶ Como usar</button>
+      </div>
+    </div>
+    <div class="busca-box" id="passoBusca">
+      <label for="buscaCidade">Escolha sua cidade:</label>
+      <div class="busca">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="buscaCidade" type="search" placeholder="Digite o nome da cidade…" autocomplete="off" aria-label="Buscar cidade">
+        <div class="sugestoes" id="sugestoes" role="listbox"></div>
+      </div>
+      <div class="cidade-atual" id="cidadeAtual">—</div>
+    </div>
+  </div>
+</header>
+
+<div class="abas-wrap">
+  <nav class="abas" id="abas" role="tablist">
+    <button class="aba ativa" data-tela="brasil">Brasil</button>
+    <button class="aba" data-tela="ranking">Ranking das cidades</button>
+    <button class="aba" data-tela="cidade">Minha cidade</button>
+    <button class="aba" data-tela="idade">Idade e sexo</button>
+    <button class="aba" data-tela="mental">Saúde mental</button>
+    <button class="aba" data-tela="sobre">Sobre os dados</button>
+  </nav>
+</div>
+
+<main>
+  <div id="carregando" class="carregando">Carregando os dados…</div>
+
+  <!-- ================= BRASIL ================= -->
+  <section class="tela ativa" id="tela-brasil">
+    <div class="grade g4" id="kpisBrasil"></div>
+    <div class="grade g2 mt">
+      <div class="card">
+        <h2>Do que morre o Brasil <button class="ajuda" data-ajuda="causas">?</button></h2>
+        <p class="sub" id="subCausasBR"></p>
+        <div class="legenda" id="legCat1"></div>
+        <div id="grCausasBR" class="graf" style="min-height:620px"></div>
+      </div>
+      <div>
+        <div class="card">
+          <h2>Como mudou desde 1996 <button class="ajuda" data-ajuda="evolucao">?</button></h2>
+          <p class="sub">Mortes por 100 mil habitantes a cada ano, por grande grupo de causa</p>
+          <div class="legenda" id="legCat2"></div>
+          <div id="grEvolucaoBR" class="graf"></div>
+          <p class="nota" id="notaPrelim"></p>
+        </div>
+        <div class="card mt">
+          <h2>Estados <button class="ajuda" data-ajuda="estados">?</button></h2>
+          <div class="controles">
+            <label class="controle">Causa<select id="selCausaUF"></select></label>
+          </div>
+          <div id="grUFs" class="graf" style="min-height:560px"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= RANKING ================= -->
+  <section class="tela" id="tela-ranking">
+    <div class="card">
+      <h2>Ranking das cidades <button class="ajuda" data-ajuda="ranking">?</button></h2>
+      <p class="sub" id="subRanking"></p>
+      <div class="controles" id="passoFiltros">
+        <label class="controle">Causa<select id="rkCausa"></select></label>
+        <label class="controle">Estado<select id="rkUF"><option value="">Brasil inteiro</option></select></label>
+        <label class="controle">Tamanho da cidade<select id="rkPop">
+          <option value="0">Todas</option><option value="10000">10 mil habitantes ou mais</option>
+          <option value="20000" selected>20 mil ou mais</option><option value="50000">50 mil ou mais</option>
+          <option value="100000">100 mil ou mais</option><option value="500000">500 mil ou mais</option></select></label>
+        <div class="controle">Medida
+          <div class="pilulas" id="rkMedida">
+            <button data-v="ajust" class="on">Taxa ajustada por idade</button><button data-v="bruta">Taxa bruta</button><button data-v="abs">Nº de mortes</button>
+          </div></div>
+        <div class="controle">Ordem
+          <div class="pilulas" id="rkOrdem"><button data-v="desc" class="on">Maiores</button><button data-v="asc">Menores</button></div></div>
+      </div>
+      <div class="minha-pos" id="minhaPos"></div>
+      <div class="rolagem"><table class="tabela" id="tabRanking">
+        <thead><tr><th>#</th><th>Cidade</th><th class="num">População</th><th class="num">Mortes por ano</th><th class="num" id="thMedida">Por 100 mil</th><th style="width:28%"></th></tr></thead>
+        <tbody></tbody></table></div>
+      <p class="nota">Toque numa cidade para ver o raio-X completo dela. Cidades pequenas variam muito de um ano para outro — por isso o ranking usa a média de 5 anos.</p>
+    </div>
+  </section>
+
+  <!-- ================= CIDADE ================= -->
+  <section class="tela" id="tela-cidade">
+    <div class="card">
+      <div class="cidade-topo"><h2 id="cdNome">—</h2><span class="selo" id="cdPop"></span><span class="selo" id="cdJanela"></span></div>
+      <p class="resumo" id="cdResumo"></p>
+    </div>
+    <div class="grade g4 mt" id="kpisCidade"></div>
+    <div class="grade g2 mt">
+      <div class="card">
+        <h2>Cidade × estado × Brasil <button class="ajuda" data-ajuda="comparar">?</button></h2>
+        <p class="sub">Mortes por 100 mil habitantes por ano (ajustado por idade quando disponível), principais causas</p>
+        <div id="grComparar" class="graf" style="min-height:600px"></div>
+      </div>
+      <div>
+        <div class="card">
+          <h2>Tendência ao longo dos anos <button class="ajuda" data-ajuda="tendencia">?</button></h2>
+          <div class="controles">
+            <label class="controle">Causa<select id="tdCausa"></select></label>
+            <div class="controle">Suavizar<div class="pilulas" id="tdSuave"><button data-v="1">Ano a ano</button><button data-v="3" class="on">Média de 3 anos</button></div></div>
+          </div>
+          <div id="grTendencia" class="graf"></div>
+          <p class="nota" id="tdNota"></p>
+        </div>
+        <div class="card mt">
+          <h2>Quem morre na cidade <button class="ajuda" data-ajuda="piramide">?</button></h2>
+          <p class="sub" id="pirSub"></p>
+          <div id="grPiramideCidade" class="graf"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= IDADE E SEXO ================= -->
+  <section class="tela" id="tela-idade">
+    <div class="card">
+      <div class="controles">
+        <div class="controle">Onde<div class="pilulas" id="isNivel"><button data-v="br" class="on">Brasil</button><button data-v="uf" id="isNivelUF">Estado</button><button data-v="cid" id="isNivelCid">Cidade</button></div></div>
+        <label class="controle">Causa<select id="isCausa"></select></label>
+      </div>
+    </div>
+    <div class="grade g2 mt">
+      <div class="card">
+        <h2>Do que se morre em cada idade <button class="ajuda" data-ajuda="mapaIdade">?</button></h2>
+        <p class="sub" id="isMapaSub">Em cada faixa de idade, qual parte das mortes vem de cada causa</p>
+        <div id="grMapaIdade" class="graf" style="min-height:640px"></div>
+      </div>
+      <div>
+        <div class="card">
+          <h2>Homens × mulheres por idade <button class="ajuda" data-ajuda="piramide">?</button></h2>
+          <p class="sub" id="isPirSub"></p>
+          <div id="grPiramide" class="graf"></div>
+        </div>
+        <div class="card mt">
+          <h2>Onde os homens morrem mais <button class="ajuda" data-ajuda="razao">?</button></h2>
+          <p class="sub">Para cada mulher que morre de tal causa, quantos homens morrem</p>
+          <div id="grRazao" class="graf" style="min-height:420px"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SAÚDE MENTAL ================= -->
+  <section class="tela" id="tela-mental">
+    <div class="cvv">
+      <div style="font-size:28px">💬</div>
+      <div><b>Precisa conversar? Ligue 188.</b><br>O CVV (Centro de Valorização da Vida) atende de graça, 24 horas, por telefone, chat e e-mail em <a href="https://cvv.org.br" target="_blank" rel="noopener">cvv.org.br</a>. Em emergência, ligue 192 (SAMU).</div>
+    </div>
+    <div class="card mt">
+      <p class="resumo" style="margin:0">Esta parte mostra as mortes ligadas à saúde mental — <b>suicídio</b>, <b>álcool e drogas</b> e <b>demências</b> — para entender onde a prevenção é mais urgente. Seguindo as orientações da OMS e do Ministério da Saúde para divulgar esse tema, mostramos só taxas e tendências, sem detalhar como as mortes aconteceram.</p>
+    </div>
+    <div class="grade g4 mt" id="kpisMental"></div>
+    <div class="grade g2 mt">
+      <div class="card">
+        <h2>Evolução no Brasil <button class="ajuda" data-ajuda="mentalEvol">?</button></h2>
+        <p class="sub">Mortes por 100 mil habitantes por ano</p>
+        <div class="legenda" id="legMental"></div>
+        <div id="grMentalEvol" class="graf"></div>
+      </div>
+      <div class="card">
+        <h2>Suicídio por idade e sexo <button class="ajuda" data-ajuda="mentalIdade">?</button></h2>
+        <p class="sub">Brasil, mortes por 100 mil habitantes de cada faixa (média dos últimos 5 anos)</p>
+        <div class="legenda"><span><i style="background:var(--s1)"></i>Homens</span><span><i style="background:var(--s2)"></i>Mulheres</span></div>
+        <div id="grMentalIdade" class="graf"></div>
+      </div>
+    </div>
+    <div class="grade g2 mt">
+      <div class="card">
+        <h2>Estados <button class="ajuda" data-ajuda="estados">?</button></h2>
+        <div class="controles"><label class="controle">Causa<select id="mtCausaUF"></select></label></div>
+        <div id="grMentalUF" class="graf" style="min-height:560px"></div>
+      </div>
+      <div class="card">
+        <h2 id="mtCidTitulo">Sua cidade</h2>
+        <p class="sub" id="mtCidSub"></p>
+        <div id="grMentalCidade" class="graf"></div>
+        <p class="nota">Em cidades pequenas, poucos casos mudam muito a taxa. Compare com cautela.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SOBRE ================= -->
+  <section class="tela" id="tela-sobre">
+    <div class="card sobre">
+      <h2>De onde vêm os dados</h2>
+      <ul>
+        <li><b>Mortes:</b> Sistema de Informações sobre Mortalidade (SIM), do Ministério da Saúde/DATASUS. Cada linha é uma Declaração de Óbito, com a causa básica codificada pela CID-10. Usamos o município de <b>residência</b> da pessoa (não onde ela morreu), para não “culpar” cidades que têm hospital.</li>
+        <li><b>População:</b> IBGE — estimativas anuais, Censo 2010 e Censo 2022. Anos sem número oficial são preenchidos por interpolação. A população por idade e sexo vem do Censo 2022.</li>
+        <li><b>Cidades:</b> lista dos 5.570 municípios com coordenadas (IBGE).</li>
+      </ul>
+      <h3>Como calculamos</h3>
+      <ul>
+        <li><b>Taxa bruta:</b> mortes por ano ÷ população × 100 mil.</li>
+        <li><b>Taxa ajustada por idade:</b> cidades com muitos idosos naturalmente têm mais mortes por infarto e câncer. A taxa ajustada calcula quanto seria a taxa se a cidade tivesse a mesma pirâmide de idade do Brasil (método de padronização direta, população padrão: Brasil, Censo 2022). É a medida mais justa para comparar cidades.</li>
+        <li><b>Janela do ranking:</b> média dos últimos 5 anos com dados finais, para reduzir o “sobe e desce” das cidades pequenas.</li>
+        <li>Os ~30 grupos de causa juntam códigos da CID-10 (ex.: infarto = I20 a I25; suicídio = X60 a X84). A lista completa está no arquivo <code>src/causas.py</code> do repositório.</li>
+      </ul>
+      <h3>Cuidados na leitura</h3>
+      <ul>
+        <li><b>Dados preliminares:</b> o ano mais recente pode ainda estar incompleto e é marcado como preliminar.</li>
+        <li><b>Causa mal definida:</b> quando o médico não consegue apontar a causa, o óbito vai para o grupo “mal definida”. Onde essa parte é alta, as outras causas ficam subestimadas.</li>
+        <li><b>Subnotificação:</b> parte dos suicídios e homicídios pode estar registrada como “intenção indeterminada” (dentro de “outros acidentes e violências”).</li>
+        <li>Mudanças nas regras de codificação ao longo dos anos (ex.: covid-19 a partir de 2020) afetam as comparações longas.</li>
+      </ul>
+      <h3>Atualização automática</h3>
+      <p>Um robô no GitHub Actions baixa os arquivos do DATASUS e do IBGE todo mês, processa com Python (pandas) e publica os dados neste site. Última atualização: <b id="dataAtualizacao">—</b>.</p>
+      <h3>Autor</h3>
+      <p>Feito por <b>Marcelo José Gomes Parreira</b> — <a href="https://github.com/jmarcelogomesparreira-ship-it/raiox-da-mortalidade" target="_blank" rel="noopener">código no GitHub</a> · <a href="https://www.linkedin.com/in/marcelo-jos%C3%A9-gomes-parreira-101b352ab" target="_blank" rel="noopener">LinkedIn</a>. Projeto pessoal, sem fins comerciais; não substitui análises oficiais de saúde.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span>Fontes: SIM/DATASUS (Ministério da Saúde) e IBGE.</span>
+  <span>Precisa conversar? CVV 188 — ligação gratuita, 24 h.</span>
+</footer>
+
+<div class="balao" id="balao" role="dialog"></div>
+
+<script>
+"use strict";
+/* ====================== estado ====================== */
+const S = {meta:null, br:null, mun:null, ufCache:{}, cidade:null, tela:"brasil"};
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const fmt = (v, d=0) => v==null||isNaN(v) ? "—" : v.toLocaleString("pt-BR",{minimumFractionDigits:d,maximumFractionDigits:d});
+const fmtTaxa = v => fmt(v, v<10?1:0);
+const PADRAO = "313440"; // Iturama/MG
+const CFG = {displayModeBar:false, responsive:true};
+const FONTE = {family:'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif', size:12, color:"#5f6470"};
+const SIGLAS = {AC:"Acre",AL:"Alagoas",AM:"Amazonas",AP:"Amapá",BA:"Bahia",CE:"Ceará",DF:"Distrito Federal",ES:"Espírito Santo",GO:"Goiás",MA:"Maranhão",MG:"Minas Gerais",MS:"Mato Grosso do Sul",MT:"Mato Grosso",PA:"Pará",PB:"Paraíba",PE:"Pernambuco",PI:"Piauí",PR:"Paraná",RJ:"Rio de Janeiro",RN:"Rio Grande do Norte",RO:"Rondônia",RR:"Roraima",RS:"Rio Grande do Sul",SC:"Santa Catarina",SE:"Sergipe",SP:"São Paulo",TO:"Tocantins"};
+// categorias que ganham cor própria (ordem da paleta); o resto vira "Outras"
+const CAT_ORDEM = ["circ","cancer","resp","extern","infec","metab","mente"];
+const SX = {M:0, F:1};
+
+function layoutBase(extra={}){
+  return Object.assign({
+    font:FONTE, paper_bgcolor:"rgba(0,0,0,0)", plot_bgcolor:"rgba(0,0,0,0)",
+    margin:{l:10,r:16,t:8,b:34}, showlegend:false, hovermode:"closest",
+    hoverlabel:{bgcolor:"#1c2233",bordercolor:"#1c2233",font:{color:"#fff",family:FONTE.family,size:13}},
+    xaxis:{gridcolor:"#ececf0",zeroline:false,linecolor:"#c2c2c2",automargin:true,fixedrange:true},
+    yaxis:{gridcolor:"#ececf0",zeroline:false,automargin:true,fixedrange:true},
+  }, extra);
+}
+function plot(id, traces, layout){ Plotly.react(id, traces, layoutBase(layout), CFG); }
+
+/* ====================== carga ====================== */
+async function carregar(){
+  const [meta, br, mun] = await Promise.all(["meta","brasil","municipios"].map(n => fetch(`dados/${n}.json`).then(r=>r.json())));
+  S.meta = meta; S.br = br; S.mun = mun;
+  S.G = meta.grupos; S.NG = meta.grupos.length;
+  S.gi = Object.fromEntries(meta.grupos.map((g,i)=>[g.id,i]));
+  S.jan = meta.janela; S.anos = meta.anos;
+  S.cidades = mun.linhas.map(l => ({cod:l[0], nome:l[1], uf:l[2], lat:l[3], lon:l[4], pop:l[5], ob:l[6], adj:l[7],
+    busca: (l[1]+" "+l[2]).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase()}));
+  S.porCod = Object.fromEntries(S.cidades.map(c=>[c.cod,c]));
+  // população média da janela do Brasil e dos estados
+  S.popBR = media(S.jan.map(a => S.br.pop[a]));
+  $("#carregando").remove();
+  montarSelects();
+  let salva = null; try{ salva = localStorage.getItem("rxm-cidade"); }catch(e){}
+  await escolherCidade(S.porCod[salva] ? salva : PADRAO, false);
+  telaBrasil();
+  $("#dataAtualizacao").textContent = new Date(meta.gerado_em).toLocaleDateString("pt-BR");
+  try{ if(!localStorage.getItem("rxm-tour")){ setTimeout(()=>tour(0), 800); localStorage.setItem("rxm-tour","1"); } }catch(e){}
+}
+const media = arr => { const v = arr.filter(x=>x!=null); return v.length ? v.reduce((a,b)=>a+b,0)/v.length : null; };
+const soma = arr => arr.reduce((a,b)=>a+b,0);
+const corCat = c => CAT_ORDEM.includes(c) ? S.meta.categorias[c].cor : "#9a9a9a";
+const nomeCat = c => CAT_ORDEM.includes(c) ? S.meta.categorias[c].nome : "Outras causas";
+const corGrupo = gi => corCat(S.G[gi].cat);
+
+function opcoesCausa(sel, {todas=true, so=null}={}){
+  const el = typeof sel==="string" ? $(sel) : sel;
+  let html = todas ? `<option value="todas">Todas as causas</option>` : "";
+  const cats = {};
+  S.G.forEach((g,i)=>{ if(so && !so.includes(g.id)) return; (cats[g.cat] ||= []).push([i,g]); });
+  for(const c of Object.keys(S.meta.categorias)){
+    if(!cats[c]) continue;
+    html += `<optgroup label="${S.meta.categorias[c].nome}">` + cats[c].map(([i,g])=>`<option value="${i}">${g.nome}</option>`).join("") + `</optgroup>`;
+  }
+  el.innerHTML = html;
+}
+function montarSelects(){
+  opcoesCausa("#selCausaUF"); opcoesCausa("#rkCausa"); opcoesCausa("#tdCausa"); opcoesCausa("#isCausa");
+  opcoesCausa("#mtCausaUF",{todas:false, so:["suicidio","alcool_drogas","demencia"]});
+  $("#rkUF").innerHTML += Object.keys(SIGLAS).map(u=>`<option value="${u}">${SIGLAS[u]}</option>`).join("");
+  if(!S.meta.ajuste_idade){ $('#rkMedida [data-v="ajust"]').remove(); $('#rkMedida [data-v="bruta"]').classList.add("on"); }
+  const leg = CAT_ORDEM.map(c=>`<span><i style="background:${corCat(c)}"></i>${nomeCat(c)}</span>`).join("") + `<span><i style="background:#9a9a9a"></i>Outras causas</span>`;
+  $("#legCat1").innerHTML = leg; $("#legCat2").innerHTML = leg;
+}
+
+/* ====================== utilidades de dados ====================== */
+// vetor de óbitos médios/ano da janela, a partir da série {ano:[...]}
+function mediaJanela(serie){
+  const v = new Array(S.NG).fill(0); let n = 0;
+  for(const a of S.jan){ const s = serie[a]; if(!s) continue; n++; s.forEach((x,i)=>v[i]+=x); }
+  return v.map(x => n ? x/S.jan.length : 0);
+}
+const totalAno = (serie, a, g) => { const s = serie[a]; if(!s) return 0; return g==="todas" ? soma(s) : s[g]; };
+// taxa ajustada por idade (padronização direta, padrão = Brasil 2022)
+function pesosPadrao(){
+  if(S._peso) return S._peso;
+  const pf = new Array(S.meta.faixas.length).fill(0);
+  (S.br.pop_idade||[]).forEach(([f,,p])=>pf[f]+=p);
+  const t = soma(pf); S._peso = pf.map(x=>t? x/t : 0); return S._peso;
+}
+function taxaAjustada(idadeSexo, popIdade, g){
+  // idadeSexo: [[g,f,s,n]] (óbitos/ano); popIdade: [[f,s,pop]]
+  if(!popIdade || !popIdade.length) return null;
+  const nf = S.meta.faixas.length - 1, peso = pesosPadrao();
+  const ob = new Array(nf+1).fill(0), pp = new Array(nf).fill(0);
+  idadeSexo.forEach(([gg,f,,n])=>{ if(g==="todas"||gg==g) ob[f]+=n; });
+  popIdade.forEach(([f,,p])=>pp[f]+=p);
+  const conhecido = soma(ob.slice(0,nf)), fator = conhecido ? (conhecido+ob[nf])/conhecido : 1;
+  let t = 0; for(let f=0; f<nf; f++) if(pp[f]>0) t += ob[f]*fator/pp[f]*1e5*peso[f];
+  return t;
+}
+function suavizar(arr, k){
+  if(k<=1) return arr;
+  return arr.map((_,i)=>{ const j = arr.slice(Math.max(0,i-k+1), i+1).filter(x=>x!=null); return j.length===k||i>=k-1 ? media(j) : null; });
+}
+async function dadosUF(uf){
+  if(!S.ufCache[uf]) S.ufCache[uf] = fetch(`dados/uf/${uf}.json`).then(r=>r.json());
+  return S.ufCache[uf];
+}
+
+/* ====================== cidade ====================== */
+async function escolherCidade(cod, irPara=true){
+  const c = S.porCod[cod]; if(!c) return;
+  S.cidade = c;
+  try{ localStorage.setItem("rxm-cidade", cod); }catch(e){}
+  $("#cidadeAtual").textContent = `📍 ${c.nome} – ${c.uf}`;
+  $("#buscaCidade").value = "";
+  $("#isNivelUF").textContent = SIGLAS[c.uf]; $("#isNivelCid").textContent = c.nome;
+  const uf = await dadosUF(c.uf);
+  S.cdDet = uf[cod] || {s:{},p:{},i:[]};
+  if(irPara) mostrarTela("cidade"); else desenharTela();
+}
+
+/* ---- busca ---- */
+(function(){
+  const inp = $("#buscaCidade"), box = $("#sugestoes"); let lista = [], ativo = -1;
+  const norm = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+  inp.addEventListener("input", ()=>{
+    const q = norm(inp.value); ativo = -1;
+    if(q.length<2){ box.style.display="none"; return; }
+    lista = S.cidades.filter(c=>c.busca.includes(q)).sort((a,b)=>(b.busca.startsWith(q)-a.busca.startsWith(q))||b.pop-a.pop).slice(0,12);
+    box.innerHTML = lista.map((c,i)=>`<div data-i="${i}">${c.nome}<span>${c.uf} · ${fmt(c.pop)} hab.</span></div>`).join("") || `<div>Nenhuma cidade encontrada</div>`;
+    box.style.display="block";
+  });
+  box.addEventListener("click", e=>{ const d = e.target.closest("[data-i]"); if(d){ box.style.display="none"; escolherCidade(lista[+d.dataset.i].cod); } });
+  inp.addEventListener("keydown", e=>{
+    const itens = [...box.querySelectorAll("[data-i]")]; if(!itens.length) return;
+    if(e.key==="ArrowDown"||e.key==="ArrowUp"){ e.preventDefault(); ativo = (ativo + (e.key==="ArrowDown"?1:-1) + itens.length) % itens.length; itens.forEach((x,i)=>x.classList.toggle("ativo",i===ativo)); }
+    if(e.key==="Enter"){ e.preventDefault(); const i = ativo<0?0:ativo; box.style.display="none"; escolherCidade(lista[i].cod); }
+  });
+  document.addEventListener("click", e=>{ if(!e.target.closest(".busca")) box.style.display="none"; });
+})();
+
+/* ====================== navegação ====================== */
+function mostrarTela(t){
+  S.tela = t;
+  $$(".aba").forEach(b=>b.classList.toggle("ativa", b.dataset.tela===t));
+  $$(".tela").forEach(s=>s.classList.toggle("ativa", s.id==="tela-"+t));
+  desenharTela();
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+function desenharTela(){
+  ({brasil:telaBrasil, ranking:telaRanking, cidade:telaCidade, idade:telaIdade, mental:telaMental, sobre:()=>{}})[S.tela]();
+}
+$("#abas").addEventListener("click", e=>{ const b = e.target.closest(".aba"); if(b) mostrarTela(b.dataset.tela); });
+function pilulas(id, fn){ $(id).addEventListener("click", e=>{ const b = e.target.closest("button"); if(!b) return; $$(id+" button").forEach(x=>x.classList.toggle("on", x===b)); fn(b.dataset.v); }); }
+const valPil = id => $(id+" button.on").dataset.v;
+
+/* ====================== BRASIL ====================== */
+function kpi(rot, val, det, ajuda, spark){
+  return `<div class="card kpi"><div class="rot">${rot}${ajuda?` <button class="ajuda" data-ajuda="${ajuda}">?</button>`:""}</div><div class="val">${val}</div><div class="det">${det}</div>${spark?`<div class="spark" id="${spark}"></div>`:""}</div>`;
+}
+function sparkline(id, xs, ys){
+  Plotly.react(id, [{x:xs, y:ys, type:"scatter", mode:"lines", line:{color:"#257de0",width:2,shape:"spline"}, fill:"tozeroy", fillcolor:"rgba(37,125,224,.08)",
+    hovertemplate:"%{x}: %{y:,.0f}<extra></extra>"}],
+    {margin:{l:0,r:0,t:0,b:0}, paper_bgcolor:"rgba(0,0,0,0)", plot_bgcolor:"rgba(0,0,0,0)", xaxis:{visible:false,fixedrange:true}, yaxis:{visible:false,fixedrange:true},
+     hoverlabel:{bgcolor:"#1c2233",font:{color:"#fff"}}}, CFG);
+}
+function telaBrasil(){
+  const v = mediaJanela(S.br.serie), tot = soma(v), j = `${S.jan[0]}–${S.jan.at(-1)}`;
+  const ord = v.map((x,i)=>[x,i]).filter(([,i])=>S.G[i].id!=="maldefinida"&&S.G[i].id!=="outras").sort((a,b)=>b[0]-a[0]);
+  const anos = S.anos, totAno = anos.map(a=>soma(S.br.serie[a]||[]));
+  $("#kpisBrasil").innerHTML =
+    kpi("Mortes por ano no Brasil", fmt(tot), `média de ${j}`, null, "spkBR") +
+    kpi("Por 100 mil habitantes", fmt(tot/S.popBR*1e5), "taxa bruta, todas as causas", "taxa") +
+    kpi("Causa nº 1", S.G[ord[0][1]].nome, `${fmt(ord[0][0]/tot*100,1)}% de todas as mortes`) +
+    kpi("Registros analisados", fmt(S.meta.total_obitos/1e6,1)+" mi", `declarações de óbito de ${anos[0]} a ${anos.at(-1)}`);
+  sparkline("spkBR", anos, totAno);
+  $("#subCausasBR").textContent = `Mortes por 100 mil habitantes por ano — média de ${j}`;
+  // barras horizontais por grupo
+  const gs = v.map((x,i)=>[x,i]).sort((a,b)=>a[0]-b[0]);
+  plot("grCausasBR", [{type:"bar", orientation:"h", y:gs.map(([,i])=>S.G[i].nome), x:gs.map(([x])=>x/S.popBR*1e5),
+    marker:{color:gs.map(([,i])=>corGrupo(i)), line:{width:0}}, customdata:gs.map(([x])=>[x, x/tot*100]),
+    hovertemplate:"<b>%{y}</b><br>%{x:.1f} por 100 mil<br>%{customdata[0]:,.0f} mortes/ano (%{customdata[1]:.1f}%)<extra></extra>"}],
+    {margin:{l:10,r:20,t:4,b:30}, bargap:.28, xaxis:{title:{text:"por 100 mil habitantes",font:{size:12}},gridcolor:"#ececf0",fixedrange:true}, yaxis:{automargin:true,fixedrange:true,tickfont:{size:12.5,color:"#33363d"}}});
+  // área empilhada por categoria
+  const cats = [...CAT_ORDEM, "outras"];
+  const traces = cats.map(c => ({
+    type:"scatter", mode:"lines", stackgroup:"um", name:nomeCat(c), x:anos,
+    y:anos.map(a=>{ const s = S.br.serie[a]||[]; const n = soma(s.filter((_,i)=> c==="outras" ? !CAT_ORDEM.includes(S.G[i].cat) : S.G[i].cat===c)); return n/S.br.pop[a]*1e5; }),
+    line:{width:.5,color:"#fff"}, fillcolor:corCat(c), hovertemplate:`${nomeCat(c)}: %{y:.0f}<extra></extra>`
+  }));
+  plot("grEvolucaoBR", traces, {hovermode:"x unified", margin:{l:40,r:10,t:8,b:30}, yaxis:{title:{text:"por 100 mil",font:{size:12}},gridcolor:"#ececf0",fixedrange:true}, shapes:prelimShapes()});
+  const pre = anos.filter(a=>S.meta.situacao[a]==="prelim");
+  $("#notaPrelim").textContent = pre.length ? `${pre.join(", ")}: dados preliminares (podem aumentar até a versão final).` : "";
+  graficoUFs("#selCausaUF","grUFs");
+}
+function prelimShapes(){
+  const pre = S.anos.filter(a=>S.meta.situacao[a]==="prelim"); if(!pre.length) return [];
+  return [{type:"rect", xref:"x", yref:"paper", x0:pre[0]-.5, x1:pre.at(-1)+.5, y0:0, y1:1, fillcolor:"rgba(0,0,0,.05)", line:{width:0}, layer:"below"}];
+}
+function graficoUFs(selId, divId){
+  const g = $(selId).value === "todas" ? "todas" : +$(selId).value;
+  const linhas = Object.entries(S.br.uf).map(([uf,d])=>{
+    const v = mediaJanela(d.serie), n = g==="todas"? soma(v) : v[g];
+    const p = media(S.jan.map(a=>d.pop[a])); return [uf, n, p? n/p*1e5 : null];
+  }).filter(x=>x[2]!=null).sort((a,b)=>a[2]-b[2]);
+  const vbr = mediaJanela(S.br.serie), taxaBR = (g==="todas"? soma(vbr) : vbr[g])/S.popBR*1e5;
+  const minha = S.cidade?.uf;
+  plot(divId, [{type:"bar", orientation:"h", y:linhas.map(l=>SIGLAS[l[0]]), x:linhas.map(l=>l[2]),
+    marker:{color:linhas.map(l=>l[0]===minha?"#1c2a5e":"#257de0")}, customdata:linhas.map(l=>l[1]),
+    hovertemplate:"<b>%{y}</b><br>%{x:.1f} por 100 mil<br>%{customdata:,.0f} mortes/ano<extra></extra>"}],
+    {margin:{l:10,r:20,t:4,b:30}, bargap:.25, yaxis:{automargin:true,fixedrange:true,tickfont:{size:11.5}},
+     xaxis:{gridcolor:"#ececf0",fixedrange:true,title:{text:"por 100 mil habitantes (taxa bruta)",font:{size:12}}},
+     shapes:[{type:"line",x0:taxaBR,x1:taxaBR,yref:"paper",y0:0,y1:1,line:{color:"#191919",width:1.5,dash:"dot"}}],
+     annotations:[{x:taxaBR,yref:"paper",y:1.01,text:`Brasil: ${fmtTaxa(taxaBR)}`,showarrow:false,font:{size:11.5,color:"#191919"},xanchor:"left",yanchor:"bottom"}]});
+}
+$("#selCausaUF").addEventListener("change", ()=>graficoUFs("#selCausaUF","grUFs"));
+
+/* ====================== RANKING ====================== */
+function telaRanking(){
+  const g = $("#rkCausa").value==="todas" ? "todas" : +$("#rkCausa").value;
+  const uf = $("#rkUF").value, pmin = +$("#rkPop").value, med = valPil("#rkMedida"), ord = valPil("#rkOrdem");
+  const nAnos = S.jan.length;
+  let base = S.cidades.filter(c=>c.pop>0 && (!uf||c.uf===uf));
+  const linhas = base.map(c=>{
+    const n = (g==="todas"? soma(c.ob) : c.ob[g]) / nAnos;
+    const bruta = n / c.pop * 1e5;
+    const aj = c.adj ? (g==="todas" ? soma(c.adj) : c.adj[g]) : null;
+    const val = med==="abs" ? n : med==="bruta" ? bruta : aj;
+    return {c, n, bruta, aj, val};
+  }).filter(l=>l.val!=null);
+  const filtradas = linhas.filter(l=>l.c.pop>=pmin).sort((a,b)=> ord==="desc" ? b.val-a.val : a.val-b.val);
+  const max = Math.max(...filtradas.map(l=>l.val), 1e-9);
+  const nomeG = g==="todas" ? "todas as causas" : S.G[g].nome.toLowerCase();
+  $("#subRanking").textContent = `${g==="todas"?"Todas as causas":S.G[g].nome} · ${uf?SIGLAS[uf]:"Brasil"} · média de ${S.jan[0]}–${S.jan.at(-1)} · ${fmt(filtradas.length)} cidades`;
+  $("#thMedida").textContent = med==="abs" ? "Mortes por ano" : med==="bruta" ? "Por 100 mil (bruta)" : "Por 100 mil (ajustada)";
+  const corBarra = g==="todas" ? "#257de0" : corGrupo(g);
+  const mostrar = filtradas.slice(0,100);
+  const minha = S.cidade, posMinha = filtradas.findIndex(l=>l.c===minha);
+  if(minha && posMinha>=0 && posMinha>=100) mostrar.push(filtradas[posMinha]);
+  $("#tabRanking tbody").innerHTML = mostrar.map(l=>{
+    const pos = filtradas.indexOf(l)+1, peq = l.c.pop<20000;
+    return `<tr data-cod="${l.c.cod}" class="${l.c===minha?"minha":""}"><td class="pos">${pos}º</td><td><b>${l.c.nome}</b> <span style="color:var(--ink3)">${l.c.uf}</span>${peq&&med!=="abs"?'<span class="pequena" title="Cidade pequena: taxa varia muito">pequena</span>':""}</td>
+      <td class="num">${fmt(l.c.pop)}</td><td class="num">${fmt(l.n,l.n<10?1:0)}</td><td class="num"><b>${med==="abs"?fmt(l.val,l.val<10?1:0):fmtTaxa(l.val)}</b></td>
+      <td><div class="barra" style="width:${(l.val/max*100).toFixed(1)}%;background:${corBarra}"></div></td></tr>`;
+  }).join("") || `<tr><td colspan="6" class="carregando">Nenhuma cidade com esses filtros.</td></tr>`;
+  // posição da cidade escolhida
+  const box = $("#minhaPos");
+  if(minha){
+    if(posMinha>=0){
+      const l = filtradas[posMinha];
+      box.innerHTML = `<b>${posMinha+1}º</b><span><b style="font-size:14px">${minha.nome}</b> está em ${posMinha+1}º lugar de ${fmt(filtradas.length)} cidades em ${nomeG} (${ord==="desc"?"da maior para a menor":"da menor para a maior"}) — ${med==="abs"?fmt(l.val,1)+" mortes por ano":fmtTaxa(l.val)+" por 100 mil"}.</span>`;
+    } else if(minha.pop<pmin){
+      box.innerHTML = `<span>${minha.nome} tem ${fmt(minha.pop)} habitantes e ficou fora deste filtro de tamanho. Escolha “Todas” em <b>Tamanho da cidade</b> para vê-la.</span>`;
+    } else box.innerHTML = `<span>${minha.nome} não aparece com estes filtros.</span>`;
+    box.classList.remove("oculto");
+  } else box.classList.add("oculto");
+}
+["#rkCausa","#rkUF","#rkPop"].forEach(id=>$(id).addEventListener("change", telaRanking));
+pilulas("#rkMedida", telaRanking); pilulas("#rkOrdem", telaRanking);
+$("#tabRanking").addEventListener("click", e=>{ const tr = e.target.closest("tr[data-cod]"); if(tr) escolherCidade(tr.dataset.cod); });
+
+/* ====================== MINHA CIDADE ====================== */
+function taxasCidade(){
+  // devolve por grupo: [cidade, estado, brasil] (ajustada se possível, senão bruta)
+  const c = S.cidade, d = S.cdDet, ufd = S.br.uf[c.uf];
+  const ajustada = !!(S.meta.ajuste_idade && d.pi && d.pi.length && ufd.pop_idade);
+  const popUF = media(S.jan.map(a=>ufd.pop[a]));
+  const vUF = mediaJanela(ufd.serie), vBR = mediaJanela(S.br.serie);
+  const res = S.G.map((g,i)=>{
+    const nCid = c.ob[i]/S.jan.length;
+    let tc = null, tu = null, tb = null;
+    if(ajustada){
+      tc = c.adj ? c.adj[i] : taxaAjustada(d.i, d.pi, i);
+      tb = taxaAjustada(S.br.idade_sexo, S.br.pop_idade, i);
+      tu = taxaAjustada(ufd.idade_sexo, ufd.pop_idade, i);
+    }
+    if(tc==null || tb==null || tu==null){ tc = nCid/c.pop*1e5; tb = vBR[i]/S.popBR*1e5; tu = vUF[i]/popUF*1e5; }
+    return {i, nCid, tc, tu, tb};
+  });
+  return {res, ajustada};
+}
+function telaCidade(){
+  const c = S.cidade; if(!c) return;
+  const d = S.cdDet, j = `${S.jan[0]}–${S.jan.at(-1)}`;
+  $("#cdNome").textContent = `${c.nome} – ${c.uf}`;
+  $("#cdPop").textContent = `${fmt(c.pop)} habitantes`;
+  $("#cdJanela").textContent = `média de ${j}`;
+  const tot = soma(c.ob)/S.jan.length, taxa = tot/c.pop*1e5, vBR = mediaJanela(S.br.serie), taxaBR = soma(vBR)/S.popBR*1e5;
+  const {res, ajustada} = taxasCidade();
+  const validos = res.filter(r=>!["maldefinida","outras"].includes(S.G[r.i].id));
+  const top = [...validos].sort((a,b)=>b.nCid-a.nCid);
+  const acima = validos.filter(r=>r.nCid>=3 && r.tb>0).map(r=>({...r, razao:r.tc/r.tb})).sort((a,b)=>b.razao-a.razao);
+  const mal = c.ob[S.gi.maldefinida]/S.jan.length/tot*100;
+  // resumo em texto
+  let txt = `Em ${c.nome}, morrem em média <b>${fmt(tot, tot<10?1:0)} pessoas por ano</b> (${fmtTaxa(taxa)} por 100 mil habitantes; no Brasil são ${fmtTaxa(taxaBR)}). `;
+  if(top[0]) txt += `A principal causa é <b>${S.G[top[0].i].nome.toLowerCase()}</b> (${fmt(top[0].nCid/tot*100,0)}% das mortes)`;
+  if(top[1]) txt += `, seguida de <b>${S.G[top[1].i].nome.toLowerCase()}</b> e <b>${S.G[top[2].i].nome.toLowerCase()}</b>. `;
+  if(acima[0] && acima[0].razao>1.3) txt += `Comparando com o Brasil${ajustada?" (já descontando a diferença de idade da população)":""}, o que mais chama atenção é <b>${S.G[acima[0].i].nome.toLowerCase()}</b>: ${fmt(acima[0].razao,1).replace(",0","")} vezes a taxa nacional.`;
+  if(mal>10) txt += ` <br><span style="color:#a46a00">Atenção: ${fmt(mal,0)}% das mortes daqui estão com causa mal definida, o que pode esconder parte das outras causas.</span>`;
+  $("#cdResumo").innerHTML = txt;
+  // KPIs
+  const anos = S.anos, serieTot = anos.map(a=>d.s[a]?soma(d.s[a]):0);
+  const g = (id)=> c.ob[S.gi[id]]/S.jan.length;
+  const ext = ["transito","homicidio","suicidio","quedas","afogamento","extern_outras"].reduce((s,id)=>s+g(id),0);
+  $("#kpisCidade").innerHTML =
+    kpi("Mortes por ano", fmt(tot, tot<10?1:0), `${fmtTaxa(taxa)} por 100 mil (Brasil: ${fmtTaxa(taxaBR)})`, null, "spkCid") +
+    kpi("Coração e circulação", fmt(validos.filter(r=>S.G[r.i].cat==="circ").reduce((s,r)=>s+r.nCid,0),0)+"/ano", "infarto, AVC, pressão alta e outras") +
+    kpi("Câncer", fmt(validos.filter(r=>S.G[r.i].cat==="cancer").reduce((s,r)=>s+r.nCid,0),0)+"/ano", "todos os tipos") +
+    kpi("Acidentes e violências", fmt(ext, ext<10?1:0)+"/ano", `trânsito: ${fmt(g("transito"),1)} · homicídios: ${fmt(g("homicidio"),1)}`);
+  sparkline("spkCid", anos, serieTot);
+  // comparação
+  const comp = [...validos].sort((a,b)=>b.nCid-a.nCid).slice(0,12).reverse();
+  const nomes = comp.map(r=>S.G[r.i].nome);
+  const rot = ajustada ? " (ajustada)" : "";
+  plot("grComparar", [
+    {type:"bar", orientation:"h", name:"Brasil"+rot, y:nomes, x:comp.map(r=>r.tb), marker:{color:"#b5b5b5"}, hovertemplate:"Brasil: %{x:.1f}<extra></extra>"},
+    {type:"bar", orientation:"h", name:SIGLAS[c.uf]+rot, y:nomes, x:comp.map(r=>r.tu), marker:{color:"#00b894"}, hovertemplate:SIGLAS[c.uf]+": %{x:.1f}<extra></extra>"},
+    {type:"bar", orientation:"h", name:c.nome+rot, y:nomes, x:comp.map(r=>r.tc), marker:{color:"#257de0"}, customdata:comp.map(r=>r.nCid), hovertemplate:c.nome+": %{x:.1f} (%{customdata:.1f} mortes/ano)<extra></extra>"},
+  ], {barmode:"group", bargap:.22, bargroupgap:.08, showlegend:true, legend:{orientation:"h",y:1.06,x:0,traceorder:"reversed",font:{size:12}},
+      hovermode:"y unified", margin:{l:10,r:16,t:30,b:30}, xaxis:{gridcolor:"#ececf0",fixedrange:true,title:{text:"por 100 mil habitantes",font:{size:12}}}, yaxis:{automargin:true,fixedrange:true,tickfont:{size:12}}});
+  if(!$("#tdCausa").dataset.ini){ $("#tdCausa").value = String(top[0]?.i ?? "todas"); $("#tdCausa").dataset.ini=1; }
+  graficoTendencia();
+  // pirâmide da cidade
+  $("#pirSub").textContent = `Mortes por ano por faixa de idade, todas as causas (${j})`;
+  piramide("grPiramideCidade", d.i, "todas");
+}
+function graficoTendencia(){
+  const c = S.cidade, d = S.cdDet, g = $("#tdCausa").value==="todas" ? "todas" : +$("#tdCausa").value, k = +valPil("#tdSuave");
+  const anos = S.anos.filter(a=>d.p[a]);
+  const yc = suavizar(anos.map(a=>totalAno(d.s,a,g)/d.p[a]*1e5), k);
+  const yb = suavizar(anos.map(a=>totalAno(S.br.serie,a,g)/S.br.pop[a]*1e5), k);
+  const nc = anos.map(a=>totalAno(d.s,a,g));
+  plot("grTendencia", [
+    {x:anos, y:yb, name:"Brasil", type:"scatter", mode:"lines", line:{color:"#9a9a9a",width:2,dash:"dot"}, hovertemplate:"Brasil: %{y:.1f}<extra></extra>"},
+    {x:anos, y:yc, name:c.nome, type:"scatter", mode:"lines+markers", line:{color:"#257de0",width:2.5}, marker:{size:5}, customdata:nc, hovertemplate:c.nome+": %{y:.1f} (%{customdata} mortes no ano)<extra></extra>"},
+  ], {hovermode:"x unified", showlegend:true, legend:{orientation:"h",y:1.12,x:0}, margin:{l:40,r:10,t:30,b:30}, yaxis:{rangemode:"tozero",gridcolor:"#ececf0",fixedrange:true,title:{text:"por 100 mil (bruta)",font:{size:12}}}, shapes:prelimShapes()});
+  const totJan = soma(S.jan.map(a=>totalAno(d.s,a,g)));
+  $("#tdNota").textContent = totJan < 25 ? `Poucos casos em ${c.nome} (${totJan} em 5 anos): a linha sobe e desce muito por acaso. Olhe a tendência geral, não um ano isolado.` : "Taxa bruta por ano. Área cinza: dados preliminares.";
+}
+$("#tdCausa").addEventListener("change", graficoTendencia); pilulas("#tdSuave", graficoTendencia);
+
+function piramide(div, idadeSexo, g, popIdade=null){
+  const nf = S.meta.faixas.length-1, h = new Array(nf).fill(0), m = new Array(nf).fill(0);
+  idadeSexo.forEach(([gg,f,s,n])=>{ if(f>=nf) return; if(g==="todas"||gg==g){ if(s===0) h[f]+=n; else if(s===1) m[f]+=n; } });
+  let vh = h, vm = m, rotulo = "mortes/ano";
+  if(popIdade){
+    const ph = new Array(nf).fill(0), pm = new Array(nf).fill(0);
+    popIdade.forEach(([f,s,p])=>{ if(s===0) ph[f]+=p; else pm[f]+=p; });
+    vh = h.map((x,i)=>ph[i]? x/ph[i]*1e5 : 0); vm = m.map((x,i)=>pm[i]? x/pm[i]*1e5 : 0); rotulo = "por 100 mil";
+  }
+  const faixas = S.meta.faixas.slice(0,nf), mx = Math.max(...vh, ...vm, 1e-9);
+  const ticks = [-mx, -mx/2, 0, mx/2, mx];
+  plot(div, [
+    {type:"bar", orientation:"h", name:"Homens", y:faixas, x:vh.map(v=>-v), customdata:vh, marker:{color:"#257de0"}, hovertemplate:`Homens, %{y}: %{customdata:,.1f} ${rotulo}<extra></extra>`},
+    {type:"bar", orientation:"h", name:"Mulheres", y:faixas, x:vm, marker:{color:"#f47230"}, hovertemplate:`Mulheres, %{y}: %{x:,.1f} ${rotulo}<extra></extra>`},
+  ], {barmode:"overlay", bargap:.18, showlegend:true, legend:{orientation:"h",y:1.1,x:0}, margin:{l:10,r:10,t:30,b:30},
+      xaxis:{tickvals:ticks, ticktext:ticks.map(t=>fmt(Math.abs(t), mx<10?1:0)), gridcolor:"#ececf0",fixedrange:true, title:{text:rotulo,font:{size:12}}},
+      yaxis:{automargin:true,fixedrange:true}});
+}
+
+/* ====================== IDADE E SEXO ====================== */
+function fonteNivel(){
+  const n = valPil("#isNivel"), c = S.cidade;
+  if(n==="cid") return {is:S.cdDet.i, pi:S.cdDet.pi, nome:c.nome};
+  if(n==="uf") return {is:S.br.uf[c.uf].idade_sexo, pi:null, nome:SIGLAS[c.uf]};
+  return {is:S.br.idade_sexo, pi:S.br.pop_idade, nome:"Brasil"};
+}
+function telaIdade(){
+  const f = fonteNivel(), g = $("#isCausa").value==="todas" ? "todas" : +$("#isCausa").value;
+  const nf = S.meta.faixas.length-1, faixas = S.meta.faixas.slice(0,nf);
+  // mapa de calor: % das mortes de cada faixa por grupo
+  const mat = S.G.map(()=>new Array(nf).fill(0)), totF = new Array(nf).fill(0);
+  f.is.forEach(([gg,ff,,n])=>{ if(ff<nf){ mat[gg][ff]+=n; totF[ff]+=n; } });
+  const ordem = S.G.map((_,i)=>i).filter(i=>soma(mat[i])>0).sort((a,b)=>soma(mat[a])-soma(mat[b]));
+  const z = ordem.map(i=>mat[i].map((x,ff)=>totF[ff]? x/totF[ff]*100 : 0));
+  const curtas = ["<1","1–4","5–14","15–29","30–44","45–59","60–69","70–79","80+"];
+  plot("grMapaIdade", [{type:"heatmap", z, x:curtas.slice(0,nf), text:faixas.map(()=>null), y:ordem.map(i=>S.G[i].nome), colorscale:[[0,"#f4f8fe"],[.15,"#b6d5f8"],[.4,"#519ced"],[.7,"#1b64be"],[1,"#0e3d7e"]],
+    xgap:2, ygap:2, customdata:ordem.map(i=>mat[i]), hovertemplate:"<b>%{y}</b><br>%{x} anos: %{z:.1f}% das mortes da faixa<br>%{customdata:,.1f} mortes/ano<extra></extra>",
+    colorbar:{thickness:10, len:.5, ticksuffix:"%", outlinewidth:0, tickfont:{size:11}}}],
+    {margin:{l:10,r:10,t:4,b:40}, xaxis:{fixedrange:true,tickangle:0,tickfont:{size:11},title:{text:"idade (anos)",font:{size:12}}}, yaxis:{automargin:true,fixedrange:true,tickfont:{size:12}}});
+  $("#isMapaSub").textContent = `${f.nome}: em cada faixa de idade, qual parte das mortes vem de cada causa (${S.jan[0]}–${S.jan.at(-1)})`;
+  const usarTaxa = !!f.pi && f.pi.length;
+  $("#isPirSub").textContent = `${f.nome} · ${g==="todas"?"todas as causas":S.G[g].nome.toLowerCase()} · ${usarTaxa?"mortes por 100 mil habitantes da faixa":"mortes por ano"}`;
+  piramide("grPiramide", f.is, g, usarTaxa ? f.pi : null);
+  // razão homens/mulheres
+  const H = new Array(S.NG).fill(0), M = new Array(S.NG).fill(0);
+  f.is.forEach(([gg,,s,n])=>{ if(s===0) H[gg]+=n; else if(s===1) M[gg]+=n; });
+  const r = S.G.map((gg,i)=>[i, M[i]>=1 ? H[i]/M[i] : null]).filter(x=>x[1]!=null && !["mama","prostata","bebes","maldefinida","outras"].includes(S.G[x[0]].id) && H[x[0]]+M[x[0]]>=5).sort((a,b)=>a[1]-b[1]);
+  plot("grRazao", [{type:"bar", orientation:"h", y:r.map(x=>S.G[x[0]].nome), x:r.map(x=>x[1]), marker:{color:r.map(x=>x[1]>=1?"#257de0":"#f47230")},
+    hovertemplate:"<b>%{y}</b><br>%{x:.1f} homens para cada mulher<extra></extra>"}],
+    {margin:{l:10,r:20,t:4,b:30}, bargap:.25, xaxis:{type:"log",gridcolor:"#ececf0",fixedrange:true,title:{text:"homens por mulher (escala log)",font:{size:12}}}, yaxis:{automargin:true,fixedrange:true,tickfont:{size:12}},
+     shapes:[{type:"line",x0:1,x1:1,yref:"paper",y0:0,y1:1,line:{color:"#191919",width:1,dash:"dot"}}]});
+}
+pilulas("#isNivel", telaIdade); $("#isCausa").addEventListener("change", telaIdade);
+
+/* ====================== SAÚDE MENTAL ====================== */
+function telaMental(){
+  const ids = ["suicidio","alcool_drogas","demencia"], cores = ["#6a4ce2","#f2a600","#00b894"];
+  const anos = S.anos, vBR = mediaJanela(S.br.serie);
+  const taxaBR = id => vBR[S.gi[id]]/S.popBR*1e5;
+  const s = S.gi.suicidio, primeiro = anos.find(a=>S.br.serie[a]), ultimoFinal = S.jan.at(-1);
+  const tx = a => S.br.serie[a][s]/S.br.pop[a]*1e5;
+  const varPct = (tx(ultimoFinal)/tx(primeiro)-1)*100;
+  // jovens 15-29
+  let jov = 0, popJov = 0; S.br.idade_sexo.forEach(([g,f,,n])=>{ if(g===s && f===3) jov+=n; }); (S.br.pop_idade||[]).forEach(([f,,p])=>{ if(f===3) popJov+=p; });
+  $("#kpisMental").innerHTML =
+    kpi("Suicídios por ano no Brasil", fmt(vBR[s]), `${fmt(taxaBR("suicidio"),1)} por 100 mil · média ${S.jan[0]}–${ultimoFinal}`) +
+    kpi(`Variação desde ${primeiro}`, (varPct>0?"+":"")+fmt(varPct,0)+"%", `taxa de ${fmt(tx(primeiro),1)} → ${fmt(tx(ultimoFinal),1)} por 100 mil`) +
+    kpi("Jovens de 15 a 29 anos", popJov? fmt(jov/popJov*1e5,1) : fmt(jov), popJov? "suicídios por 100 mil jovens" : "suicídios por ano") +
+    kpi("Álcool e drogas", fmt(vBR[S.gi.alcool_drogas]), `mortes por ano · ${fmt(taxaBR("alcool_drogas"),1)} por 100 mil`);
+  $("#legMental").innerHTML = ids.map((id,k)=>`<span><i style="background:${cores[k]}"></i>${S.G[S.gi[id]].nome}</span>`).join("");
+  plot("grMentalEvol", ids.map((id,k)=>({x:anos, y:anos.map(a=>S.br.serie[a]? S.br.serie[a][S.gi[id]]/S.br.pop[a]*1e5 : null), name:S.G[S.gi[id]].nome,
+    type:"scatter", mode:"lines", line:{color:cores[k],width:2.5}, hovertemplate:`${S.G[S.gi[id]].nome}: %{y:.1f}<extra></extra>`})),
+    {hovermode:"x unified", margin:{l:40,r:10,t:8,b:30}, yaxis:{rangemode:"tozero",gridcolor:"#ececf0",fixedrange:true}, shapes:prelimShapes()});
+  // suicídio por idade e sexo (taxa)
+  const nf = S.meta.faixas.length-1, faixas = S.meta.faixas.slice(0,nf);
+  const h = new Array(nf).fill(0), m = new Array(nf).fill(0), ph = new Array(nf).fill(0), pm = new Array(nf).fill(0);
+  S.br.idade_sexo.forEach(([g,f,sx,n])=>{ if(g===s && f<nf){ if(sx===0) h[f]+=n; else if(sx===1) m[f]+=n; } });
+  (S.br.pop_idade||[]).forEach(([f,sx,p])=>{ if(sx===0) ph[f]+=p; else pm[f]+=p; });
+  const temPop = soma(ph)>0;
+  const yh = temPop ? h.map((x,i)=>ph[i]?x/ph[i]*1e5:0) : h, ym = temPop ? m.map((x,i)=>pm[i]?x/pm[i]*1e5:0) : m;
+  plot("grMentalIdade", [
+    {type:"bar", name:"Homens", x:faixas.slice(2), y:yh.slice(2), marker:{color:"#257de0"}, hovertemplate:"Homens, %{x}: %{y:.1f}<extra></extra>"},
+    {type:"bar", name:"Mulheres", x:faixas.slice(2), y:ym.slice(2), marker:{color:"#f47230"}, hovertemplate:"Mulheres, %{x}: %{y:.1f}<extra></extra>"}],
+    {barmode:"group", bargap:.25, bargroupgap:.06, margin:{l:40,r:10,t:8,b:40}, yaxis:{gridcolor:"#ececf0",fixedrange:true,title:{text:temPop?"por 100 mil":"mortes/ano",font:{size:12}}}, xaxis:{fixedrange:true}});
+  if(!$("#mtCausaUF").dataset.ini){ $("#mtCausaUF").value = String(s); $("#mtCausaUF").dataset.ini=1; }
+  graficoUFs("#mtCausaUF","grMentalUF");
+  // cidade
+  const c = S.cidade, d = S.cdDet;
+  $("#mtCidTitulo").textContent = `${c.nome} × Brasil`;
+  $("#mtCidSub").textContent = `Média de ${S.jan[0]}–${ultimoFinal}, por 100 mil habitantes (taxa bruta)`;
+  const vc = ids.map(id=>c.ob[S.gi[id]]/S.jan.length/c.pop*1e5), vb = ids.map(taxaBR), nc = ids.map(id=>c.ob[S.gi[id]]);
+  const nomes = ids.map(id=>S.G[S.gi[id]].nome);
+  plot("grMentalCidade", [
+    {type:"bar", name:"Brasil", x:nomes, y:vb, marker:{color:"#b5b5b5"}, hovertemplate:"Brasil: %{y:.1f}<extra></extra>"},
+    {type:"bar", name:c.nome, x:nomes, y:vc, marker:{color:"#257de0"}, customdata:nc, hovertemplate:c.nome+": %{y:.1f} (%{customdata} casos em 5 anos)<extra></extra>"}],
+    {barmode:"group", bargap:.3, showlegend:true, legend:{orientation:"h",y:1.12,x:0}, margin:{l:40,r:10,t:30,b:40}, yaxis:{gridcolor:"#ececf0",fixedrange:true}, xaxis:{fixedrange:true}});
+}
+$("#mtCausaUF").addEventListener("change", ()=>graficoUFs("#mtCausaUF","grMentalUF"));
+
+/* ====================== AJUDA e TOUR ====================== */
+const AJUDA = {
+  taxa:["Por 100 mil habitantes","Divide as mortes pela população e multiplica por 100 mil. Assim dá para comparar uma cidade de 30 mil com uma de 3 milhões."],
+  causas:["Do que morre o Brasil","Cada barra é um grupo de causas (ex.: infarto, AVC). A cor mostra a família da causa (coração, câncer, violências…). Passe o mouse ou toque para ver os números."],
+  evolucao:["Evolução","Cada faixa colorida é um grupo de causas. A altura total é a taxa de mortes do ano. Repare no pico de 2020–2021: é a covid-19 (rosa)."],
+  estados:["Estados","Taxa bruta de cada estado na causa escolhida. A linha pontilhada é a média do Brasil; o estado da sua cidade aparece mais escuro."],
+  ranking:["Ranking","Escolha a causa, o estado e o tamanho mínimo da cidade. A taxa ajustada por idade é a mais justa: desconta o fato de algumas cidades terem mais idosos. Cidades marcadas como “pequena” variam muito por acaso."],
+  comparar:["Cidade × estado × Brasil","Compara a taxa de cada causa na sua cidade com a do estado e do Brasil. Se a barra azul é bem maior que a cinza, essa causa pesa mais aqui do que no país."],
+  tendencia:["Tendência","Mostra se a causa está subindo ou caindo na cidade, comparada com o Brasil. A média de 3 anos deixa a linha mais estável em cidades pequenas."],
+  piramide:["Homens × mulheres","Homens à esquerda (azul), mulheres à direita (laranja), por faixa de idade."],
+  mapaIdade:["Do que se morre em cada idade","Cada coluna é uma faixa de idade; quanto mais escuro o quadrado, maior a parte das mortes daquela idade que vem daquela causa. Ex.: jovens morrem mais de violência; idosos, de coração e câncer."],
+  razao:["Homens por mulher","Acima de 1 (azul): morrem mais homens que mulheres. Abaixo de 1 (laranja): morrem mais mulheres. Escala logarítmica: 2× e ½ ficam à mesma distância do 1."],
+  mentalEvol:["Saúde mental","Taxas por 100 mil habitantes no Brasil, ano a ano. As demências crescem principalmente porque a população está envelhecendo."],
+  mentalIdade:["Suicídio por idade e sexo","Taxa por 100 mil pessoas de cada faixa de idade. Mostra onde a prevenção é mais necessária."],
+};
+const balao = $("#balao");
+function mostrarBalao(alvo, titulo, texto, rodape=""){
+  balao.innerHTML = `<b>${titulo}</b>${texto}${rodape}`; balao.style.display="block";
+  const r = alvo.getBoundingClientRect(), w = Math.min(320, innerWidth-24);
+  balao.style.width = w+"px";
+  let left = Math.min(Math.max(12, r.left), innerWidth-w-12), top = r.bottom+10;
+  if(top + balao.offsetHeight > innerHeight-10) top = Math.max(10, r.top - balao.offsetHeight - 10);
+  balao.style.left = left+"px"; balao.style.top = top+"px";
+}
+document.addEventListener("click", e=>{
+  const b = e.target.closest(".ajuda");
+  if(b){ e.stopPropagation(); const [t,x] = AJUDA[b.dataset.ajuda]||["",""]; mostrarBalao(b, t, x, `<div class="rodape"><span></span><button class="fechar">Fechar</button></div>`); return; }
+  if(e.target.closest(".balao .fechar") || (!e.target.closest(".balao") && !S.tourAtivo)) balao.style.display="none";
+});
+const PASSOS = [
+  ["#passoBusca","1. Escolha sua cidade","Digite o nome e escolha na lista. Todo o painel passa a mostrar a sua cidade em destaque."],
+  ["#abas","2. Navegue pelas abas","Brasil mostra o país; Ranking compara as 5.570 cidades; Minha cidade traz o raio-X completo dela."],
+  ["#kpisBrasil","3. Números principais","Resumo rápido. Passe o mouse (ou toque) nos gráficos para ver os valores."],
+  [".ajuda","4. Dúvidas? Toque no “?”","Cada gráfico tem um botão de ajuda explicando como ler, em linguagem simples."],
+];
+function tour(i){
+  $$(".foco").forEach(x=>x.classList.remove("foco"));
+  if(i>=PASSOS.length){ S.tourAtivo=false; balao.style.display="none"; return; }
+  S.tourAtivo = true; if(S.tela!=="brasil") mostrarTela("brasil");
+  const [sel,t,x] = PASSOS[i], alvo = $(sel); alvo.classList.add("foco"); alvo.scrollIntoView({block:"center", behavior:"smooth"});
+  setTimeout(()=>mostrarBalao(alvo, t, x, `<div class="rodape"><button class="fechar" id="tourSair">Pular</button><button class="prox" id="tourProx">${i===PASSOS.length-1?"Concluir":"Próximo →"}</button></div>`), 350);
+}
+balao.addEventListener("click", e=>{
+  if(e.target.id==="tourProx"){ S.tourPasso=(S.tourPasso||0)+1; tour(S.tourPasso); }
+  if(e.target.id==="tourSair"){ S.tourPasso=99; tour(99); }
+});
+$("#btnTour").addEventListener("click", e=>{ e.stopPropagation(); S.tourPasso=0; tour(0); });
+
+carregar().catch(err=>{ $("#carregando").textContent = "Não consegui carregar os dados ("+err.message+"). Tente recarregar a página."; console.error(err); });
+</script>
+</body>
+</html>
