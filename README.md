@@ -16,7 +16,7 @@
 - **Ranking das cidades:** as 5.570 cidades ordenadas por causa (infarto, câncer, trânsito, homicídio, suicídio…), com filtro por estado e tamanho e **taxa ajustada por idade**.
 - **Minha cidade:** um raio-X completo de qualquer município, comparado com o estado e o Brasil, com um resumo em texto, a tendência ano a ano e quem morre (idade e sexo).
 - **Idade e sexo:** do que se morre em cada fase da vida e onde os homens morrem mais.
-- **Saúde mental:** suicídio, álcool e drogas e demências, seguindo as orientações da OMS para divulgar o tema.
+- **Suicídio e saúde mental:** suicídio, álcool e drogas e demências, seguindo as orientações da OMS para divulgar o tema.
 
 ## Dados
 

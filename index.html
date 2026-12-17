@@ -45,6 +45,14 @@ button,select,input{font:inherit}
 .abas-wrap{max-width:1180px;margin:-46px auto 0;padding:0 16px;position:sticky;top:0;z-index:40}
 .abas{display:flex;gap:4px;background:#fff;padding:6px;border-radius:18px;box-shadow:var(--shadow);overflow-x:auto;scrollbar-width:none}
 .abas::-webkit-scrollbar{display:none}
+@media(max-width:760px){
+  .abas{flex-wrap:wrap;justify-content:center}
+  .aba{padding:8px 11px;font-size:13px}
+  .kpi .val{font-size:22px!important}
+  .marca h1{font-size:19px}
+  .abas-wrap{position:static}
+  .btn-vidro{padding:6px 10px;font-size:13px}
+}
 .aba{flex:0 0 auto;border:0;background:none;padding:10px 16px;border-radius:13px;cursor:pointer;color:var(--ink2);font-weight:600;font-size:14px;white-space:nowrap}
 .aba:hover{background:#f1f4f9}
 .aba.ativa{background:linear-gradient(120deg,var(--brand1),var(--brand2));color:#fff}
@@ -152,7 +160,7 @@ footer{max-width:1180px;margin:0 auto;padding:10px 16px 40px;color:var(--ink3);f
     <button class="aba" data-tela="ranking">Ranking das cidades</button>
     <button class="aba" data-tela="cidade">Minha cidade</button>
     <button class="aba" data-tela="idade">Idade e sexo</button>
-    <button class="aba" data-tela="mental">Saúde mental</button>
+    <button class="aba" data-tela="mental">Suicídio e saúde mental</button>
     <button class="aba" data-tela="sobre">Sobre os dados</button>
   </nav>
 </div>
@@ -223,6 +231,7 @@ footer{max-width:1180px;margin:0 auto;padding:10px 16px 40px;color:var(--ink3);f
       <p class="resumo" id="cdResumo"></p>
     </div>
     <div class="grade g4 mt" id="kpisCidade"></div>
+    <div class="card mt" id="cdMental" style="cursor:pointer"></div>
     <div class="grade g2 mt">
       <div class="card">
         <h2>Cidade × estado × Brasil <button class="ajuda" data-ajuda="comparar">?</button></h2>
@@ -677,6 +686,13 @@ function telaCidade(){
     kpi("Câncer", fmt(validos.filter(r=>S.G[r.i].cat==="cancer").reduce((s,r)=>s+r.nCid,0),0)+"/ano", "todos os tipos") +
     kpi("Acidentes e violências", fmt(ext, ext<10?1:0)+"/ano", `trânsito: ${fmt(g("transito"),1)} · homicídios: ${fmt(g("homicidio"),1)}`);
   sparkline("spkCid", anos, serieTot);
+  const nSui = c.ob[S.gi.suicidio], tSui = nSui/S.jan.length/c.pop*1e5, tSuiBR = vBR[S.gi.suicidio]/S.popBR*1e5;
+  const nAD = c.ob[S.gi.alcool_drogas], tAD = nAD/S.jan.length/c.pop*1e5, tADBR = vBR[S.gi.alcool_drogas]/S.popBR*1e5;
+  $("#cdMental").innerHTML = `<h2>Suicídio e saúde mental em ${c.nome}</h2>
+    <p class="resumo" style="margin-top:4px"><b>Suicídio:</b> ${nSui} casos nos ${S.jan.length} anos analisados — ${fmt(tSui,1)} por 100 mil por ano (Brasil: ${fmt(tSuiBR,1)}). &nbsp;·&nbsp;
+    <b>Álcool e drogas:</b> ${nAD} mortes — ${fmt(tAD,1)} por 100 mil (Brasil: ${fmt(tADBR,1)}).
+    <span style="color:var(--brand2);white-space:nowrap">Ver a aba completa →</span></p>
+    <p class="nota" style="margin-top:4px">Precisa conversar? CVV 188, de graça e 24 h.</p>`;
   // comparação
   const comp = [...validos].sort((a,b)=>b.nCid-a.nCid).slice(0,12).reverse();
   const nomes = comp.map(r=>S.G[r.i].nome);
@@ -706,7 +722,8 @@ function graficoTendencia(){
   const totJan = soma(S.jan.map(a=>totalAno(d.s,a,g)));
   $("#tdNota").textContent = totJan < 25 ? `Poucos casos em ${c.nome} (${totJan} em 5 anos): a linha sobe e desce muito por acaso. Olhe a tendência geral, não um ano isolado.` : "Taxa bruta por ano." + (S.anos.some(a=>S.meta.situacao[a]==="prelim") ? " Área cinza: dados preliminares." : "");
 }
-$("#tdCausa").addEventListener("change", graficoTendencia); pilulas("#tdSuave", graficoTendencia);
+$("#tdCausa").addEventListener("change", graficoTendencia);
+$("#cdMental").addEventListener("click", ()=>mostrarTela("mental")); pilulas("#tdSuave", graficoTendencia);
 
 function piramide(div, idadeSexo, g, popIdade=null){
   const nf = S.meta.faixas.length-1, h = new Array(nf).fill(0), m = new Array(nf).fill(0);
