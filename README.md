@@ -7,13 +7,16 @@
 | Minha cidade | Brasil |
 |---|---|
 | ![Minha cidade](docs/cidade.jpg) | ![Brasil](docs/brasil.jpg) |
-| **Ranking das cidades** | **Saúde mental** |
-| ![Ranking](docs/ranking.jpg) | ![Saúde mental](docs/mental.jpg) |
+| **Comparar cidades** | **Ranking das cidades** |
+| ![Comparar cidades](docs/comparar.jpg) | ![Ranking](docs/ranking.jpg) |
+| **Suicídio e saúde mental** | **Idade e sexo** |
+| ![Suicídio e saúde mental](docs/mental.jpg) | ![Idade e sexo](docs/idade.jpg) |
 
 ## O que dá para fazer
 
 - **Brasil:** as principais causas de morte, a evolução desde 1996 e a comparação entre estados.
 - **Ranking das cidades:** as 5.570 cidades ordenadas por causa (infarto, câncer, trânsito, homicídio, suicídio…), com filtro por estado e tamanho e **taxa ajustada por idade**.
+- **Comparar cidades:** até 4 cidades lado a lado (com sugestão das vizinhas), causa por causa, tendência e onde cada uma se destaca.
 - **Minha cidade:** um raio-X completo de qualquer município, comparado com o estado e o Brasil, com um resumo em texto, a tendência ano a ano e quem morre (idade e sexo).
 - **Idade e sexo:** do que se morre em cada fase da vida e onde os homens morrem mais.
 - **Suicídio e saúde mental:** suicídio, álcool e drogas e demências, seguindo as orientações da OMS para divulgar o tema.
