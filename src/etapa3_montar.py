@@ -46,6 +46,9 @@ def main():
     if not partes:
         raise SystemExit("Nenhum brutos/sim_*.csv.gz — rode a etapa 1")
     ob = pd.concat(partes, ignore_index=True)
+    faltando = sorted(set("AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO".split()) - set(ob.uf))
+    if faltando:
+        print(f"ATENÇÃO: sem dados de {', '.join(faltando)} — o Brasil fica incompleto")
     print(f"Óbitos: {ob.obitos.sum():,} de {ob.ano.min()} a {ob.ano.max()}")
 
     situacao = ob.groupby("ano")["situacao"].agg(lambda s: "prelim" if (s == "prelim").any() else "final")

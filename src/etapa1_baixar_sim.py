@@ -13,6 +13,7 @@ import ftplib
 import gzip
 import os
 import re
+import signal
 import sys
 import time
 from collections import Counter
@@ -31,13 +32,27 @@ PASTAS = {
 ANO_MIN = 1996
 
 
+class Demorou(Exception):
+    """O FTP do DATASUS às vezes trava sem dar erro; o alarme corta a espera."""
+
+
+def _alarme(*_):
+    raise Demorou("o DATASUS parou de responder")
+
+
+signal.signal(signal.SIGALRM, _alarme)
+
+
 def conectar():
     for tentativa in range(8):
         try:
+            signal.alarm(240)
             ftp = ftplib.FTP(HOST, timeout=180)
             ftp.login()
+            signal.alarm(0)
             return ftp
         except Exception as e:  # noqa: BLE001
+            signal.alarm(0)
             print(f"  conexão falhou ({e}); tentando de novo…", flush=True)
             time.sleep(15 * (tentativa + 1))
     raise SystemExit("Não consegui conectar ao FTP do DATASUS")
@@ -47,8 +62,12 @@ def nlst(ftp, pasta):
     """Lista a pasta do FTP, reconectando se o DATASUS demorar."""
     for tentativa in range(6):
         try:
-            return ftp, ftp.nlst(pasta)
-        except ftplib.all_errors as e:
+            signal.alarm(300)
+            nomes = ftp.nlst(pasta)
+            signal.alarm(0)
+            return ftp, nomes
+        except (Demorou, *ftplib.all_errors) as e:
+            signal.alarm(0)
             print(f"  listagem de {pasta} falhou ({e}); tentando de novo…", flush=True)
             time.sleep(15 * (tentativa + 1))
             try:
@@ -73,12 +92,16 @@ def listar(ftp, uf):
 
 
 def baixar(ftp, caminho, destino):
+    """Baixa um arquivo; se o DATASUS travar no meio, desiste em 10 min e tenta de novo."""
     for tentativa in range(6):
         try:
+            signal.alarm(600)
             with open(destino, "wb") as f:
                 ftp.retrbinary(f"RETR {caminho}", f.write)
+            signal.alarm(0)
             return ftp
-        except ftplib.all_errors as e:
+        except (Demorou, *ftplib.all_errors) as e:
+            signal.alarm(0)
             print(f"  download falhou ({e}); reconectando…", flush=True)
             time.sleep(10 * (tentativa + 1))
             try:
