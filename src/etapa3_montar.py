@@ -19,6 +19,7 @@ from causas import CATEGORIAS, FAIXAS, GRUPOS  # noqa: E402
 
 NG, NF = len(GRUPOS), len(FAIXAS) + 1  # +1 = idade ignorada
 JANELA = 5  # anos
+PANDEMIA = (2020, 2021)  # pico da covid: fica fora da janela do ranking para não distorcer
 
 
 def salvar(caminho, obj):
@@ -61,7 +62,7 @@ def main():
     situacao = situacao[situacao.index.isin(ob.ano.unique())]
     anos = sorted(int(a) for a in situacao.index)
     finais = [a for a in anos if situacao[a] == "final"]
-    jan = finais[-JANELA:]
+    jan = [a for a in finais if a not in PANDEMIA][-JANELA:]
     print(f"Janela do ranking: {jan[0]}–{jan[-1]}")
 
     # ---------- municípios ----------
@@ -74,6 +75,15 @@ def main():
 
     # ---------- população ----------
     pop = pd.read_csv("brutos/populacao.csv", dtype={"mun": str})
+    # As estimativas de 2011–2021 foram feitas antes do Censo 2022 e ficaram acima da
+    # população real (o Censo contou ~10 milhões a menos). Para a série não dar um
+    # "degrau" em 2022, esses anos são refeitos ligando o Censo 2010 ao Censo 2022.
+    pv = pop.pivot(index="mun", columns="ano", values="pop")
+    if 2010 in pv and 2022 in pv:
+        for a in range(2011, 2022):
+            pv[a] = pv[2010] + (pv[2022] - pv[2010]) * (a - 2010) / 12
+        pop = pv.reset_index().melt(id_vars="mun", var_name="ano", value_name="pop").dropna()
+        pop["ano"] = pop["ano"].astype(int)
     pop = pop[pop.mun.isin(mun.mun)]
     pop["uf"] = pop.mun.map(dict(zip(mun.mun, mun.uf)))
     pop_ano_mun = pop.set_index(["mun", "ano"])["pop"]

@@ -4,7 +4,11 @@
 
 🔗 **Acesse:** https://jmarcelogomesparreira-ship-it.github.io/raiox-da-mortalidade/
 
-<!-- PRINTS -->
+| Minha cidade | Brasil |
+|---|---|
+| ![Minha cidade](docs/cidade.jpg) | ![Brasil](docs/brasil.jpg) |
+| **Ranking das cidades** | **Saúde mental** |
+| ![Ranking](docs/ranking.jpg) | ![Saúde mental](docs/mental.jpg) |
 
 ## O que dá para fazer
 
@@ -35,7 +39,9 @@ index.html                 site estático (Plotly) que lê os JSON — GitHub Pa
 
 - `src/causas.py` agrupa os milhares de códigos da CID-10 em 30 grupos fáceis de entender.
 - **Taxa ajustada por idade:** padronização direta com a população do Brasil no Censo 2022 como padrão. Assim uma cidade cheia de idosos não aparece “pior” só por isso.
-- O ranking usa a **média dos últimos 5 anos** com dados finais, para reduzir o sobe e desce das cidades pequenas.
+- O ranking usa a **média dos últimos 5 anos** com dados finais, deixando de fora o pico da covid (2020 e 2021), para reduzir o sobe e desce das cidades pequenas.
+- As estimativas de população de 2011–2021 ficaram acima do Censo 2022; esses anos são refeitos ligando o Censo 2010 ao de 2022.
+- Se o FTP do DATASUS travar num estado, o resumo salvo em `brutos/` mantém a última versão boa. Para baixar só alguns estados: Actions → *Atualizar dados* → *Run workflow* → campo **estados** (ex.: `AL,SP`).
 
 ## Rodar no próprio computador
 
