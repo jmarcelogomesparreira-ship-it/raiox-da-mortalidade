@@ -5,8 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Raio-X da Mortalidade — do que se morre em cada cidade do Brasil</title>
 <meta name="description" content="Ranking das causas de morte em todas as 5.570 cidades do Brasil, de 1996 até hoje, com dados oficiais do SUS (SIM/DATASUS) e do IBGE.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Raio-X da Mortalidade">
+<meta property="og:url" content="https://jmarcelogomesparreira-ship-it.github.io/raiox-da-mortalidade/">
 <meta property="og:title" content="Raio-X da Mortalidade">
-<meta property="og:description" content="Do que se morre em cada cidade do Brasil — dados oficiais do SUS, 1996 até hoje.">
+<meta property="og:description" content="Do que se morre em cada uma das 5.570 cidades do Brasil — dados oficiais do SUS, 1996 a 2025. Compare a sua cidade.">
+<meta property="og:image" content="https://jmarcelogomesparreira-ship-it.github.io/raiox-da-mortalidade/docs/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Raio-X da Mortalidade: gráfico das causas de morte no Brasil de 1996 a 2025">
+<meta property="og:locale" content="pt_BR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://jmarcelogomesparreira-ship-it.github.io/raiox-da-mortalidade/docs/og.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%232b5fb4'/%3E%3Cpath d='M3 12h4l2-5 4 10 2-5h6' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
 <style>
 :root{
@@ -50,7 +61,10 @@ button,select,input{font:inherit}
   .aba{padding:8px 11px;font-size:13px}
   .kpi .val{font-size:22px!important}
   .marca h1{font-size:19px}
-  .abas-wrap{position:static}
+  .abas-wrap{position:relative;z-index:40}
+  .col-pop,.col-barra,.col-n{display:none}
+  .tabela{font-size:13.5px}
+  .tabela td,.tabela th{padding:8px 5px}
   .btn-vidro{padding:6px 10px;font-size:13px}
 }
 .aba{flex:0 0 auto;border:0;background:none;padding:10px 16px;border-radius:13px;cursor:pointer;color:var(--ink2);font-weight:600;font-size:14px;white-space:nowrap}
@@ -219,7 +233,7 @@ footer{max-width:1180px;margin:0 auto;padding:10px 16px 40px;color:var(--ink3);f
       </div>
       <div class="minha-pos" id="minhaPos"></div>
       <div class="rolagem"><table class="tabela" id="tabRanking">
-        <thead><tr><th>#</th><th>Cidade</th><th class="num">População</th><th class="num">Mortes por ano</th><th class="num" id="thMedida">Por 100 mil</th><th style="width:28%"></th></tr></thead>
+        <thead><tr><th>#</th><th>Cidade</th><th class="num col-pop">População</th><th class="num col-n">Mortes por ano</th><th class="num" id="thMedida">Por 100 mil</th><th class="col-barra" style="width:28%"></th></tr></thead>
         <tbody></tbody></table></div>
       <p class="nota">Toque numa cidade para ver o raio-X completo dela. Cidades pequenas variam muito de um ano para outro — por isso o ranking usa a média de 5 anos.</p>
     </div>
@@ -389,6 +403,7 @@ footer{max-width:1180px;margin:0 auto;padding:10px 16px 40px;color:var(--ink3);f
         <li><b>Dados preliminares:</b> o ano mais recente pode ainda estar incompleto e é marcado como preliminar.</li>
         <li><b>Causa mal definida:</b> quando o médico não consegue apontar a causa, o óbito vai para o grupo “mal definida”. Onde essa parte é alta, as outras causas ficam subestimadas.</li>
         <li><b>Subnotificação:</b> parte dos suicídios e homicídios pode estar registrada como “intenção indeterminada” (dentro de “outros acidentes e violências”).</li>
+        <li><b>Presídios, asilos e hospitais de longa permanência:</b> quem vive neles conta como morador da cidade. Por isso cidades pequenas com grandes presídios ou casas de repouso podem aparecer no topo do ranking.</li>
         <li>Mudanças nas regras de codificação ao longo dos anos (ex.: covid-19 a partir de 2020) afetam as comparações longas.</li>
       </ul>
       <h3>Atualização automática</h3>
@@ -431,7 +446,15 @@ function layoutBase(extra={}){
     yaxis:{gridcolor:"#ececf0",zeroline:false,automargin:true,fixedrange:true},
   }, extra);
 }
-function plot(id, traces, layout){ Plotly.react(id, traces, layoutBase(layout), CFG); }
+function plot(id, traces, layout){
+  // no celular, nomes longos de causa espremem o gráfico: encurta o rótulo (o nome inteiro segue no toque)
+  if(innerWidth < 600){
+    const curto = t => typeof t==="string" && t.length>20 ? t.slice(0,18).trim()+"…" : t;
+    traces = traces.map(tr => (tr.orientation==="h" || tr.type==="heatmap") && Array.isArray(tr.y)
+      ? {...tr, y:tr.y.map(curto), hovertemplate:(tr.hovertemplate||"").replace("%{y}", "%{y}")} : tr);
+  }
+  Plotly.react(id, traces, layoutBase(layout), CFG);
+}
 
 /* ====================== carga ====================== */
 async function carregar(){
@@ -660,8 +683,8 @@ function telaRanking(){
   $("#tabRanking tbody").innerHTML = mostrar.map(l=>{
     const pos = filtradas.indexOf(l)+1, peq = l.c.pop<20000;
     return `<tr data-cod="${l.c.cod}" class="${l.c===minha?"minha":""}"><td class="pos">${pos}º</td><td><b>${l.c.nome}</b> <span style="color:var(--ink3)">${l.c.uf}</span>${peq&&med!=="abs"?'<span class="pequena" title="Cidade pequena: taxa varia muito">pequena</span>':""}</td>
-      <td class="num">${fmt(l.c.pop)}</td><td class="num">${fmt(l.n,l.n<10?1:0)}</td><td class="num"><b>${med==="abs"?fmt(l.val,l.val<10?1:0):fmtTaxa(l.val)}</b></td>
-      <td><div class="barra" style="width:${(l.val/max*100).toFixed(1)}%;background:${corBarra}"></div></td></tr>`;
+      <td class="num col-pop">${fmt(l.c.pop)}</td><td class="num col-n">${fmt(l.n,l.n<10?1:0)}</td><td class="num"><b>${med==="abs"?fmt(l.val,l.val<10?1:0):fmtTaxa(l.val)}</b></td>
+      <td class="col-barra"><div class="barra" style="width:${(l.val/max*100).toFixed(1)}%;background:${corBarra}"></div></td></tr>`;
   }).join("") || `<tr><td colspan="6" class="carregando">Nenhuma cidade com esses filtros.</td></tr>`;
   // posição da cidade escolhida
   const box = $("#minhaPos");
