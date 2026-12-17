@@ -1,0 +1,41 @@
+name: Montar dados de uma rodada anterior
+
+# Uso de emergência: quando um estado trava e a rodada principal é cancelada,
+# aproveita o que já foi baixado nela (artefatos) e publica.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Número da rodada (Run ID) com os artefatos"
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  montar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          path: brutos
+          merge-multiple: true
+          run-id: ${{ github.event.inputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - run: ls -la brutos
+      - run: python src/etapa3_montar.py
+      - name: Salvar no repositório
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f brutos/*.csv.gz brutos/*.csv dados
+          git diff --cached --quiet && echo "Nada mudou" && exit 0
+          git commit -m "Dados atualizados ($(date -u +%Y-%m-%d))"
+          git pull --rebase -X theirs origin main
+          git push
